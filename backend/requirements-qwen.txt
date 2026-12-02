@@ -1,0 +1,5 @@
+# Qwen3-TTS (Apache-2.0). Install PyTorch first (setup.bat picks the CUDA or CPU build).
+qwen-tts>=0.1
+soundfile>=0.12
+# Optional, NVIDIA only, speeds up and reduces VRAM (hard to build on Windows):
+#   flash-attn

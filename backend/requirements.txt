@@ -1,0 +1,7 @@
+# Core web server (always installed by setup.bat)
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+pydantic>=2.7
+numpy>=1.26
+psutil>=5.9
+huggingface_hub>=0.24

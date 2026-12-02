@@ -1,0 +1,32 @@
+# Secrets & local settings
+.env
+.env.*
+!.env.example
+
+# Model weights (downloaded by setup.bat)
+models/*
+!models/README.md
+
+# Generated audio, jobs, logs
+data/
+*.mp3
+*.wav
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

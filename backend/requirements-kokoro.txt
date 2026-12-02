@@ -1,0 +1,7 @@
+# Kokoro-82M (Apache-2.0). Install PyTorch first (setup.bat picks the CUDA or CPU build).
+kokoro>=0.9.4
+misaki[en]>=0.9.4
+soundfile>=0.12
+# Optional extra languages (installed by setup.bat when you choose them):
+#   misaki[ja]  -> Japanese
+#   misaki[zh]  -> Mandarin Chinese
