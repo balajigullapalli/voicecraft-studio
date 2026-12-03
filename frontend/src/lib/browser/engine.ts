@@ -161,7 +161,7 @@ function speak(engine: string, text: string, voice: string, speed: number) {
 function modelNote(engine: string): string {
   const { model } = stateOf(engine);
   if (model.status !== "loading") return "";
-  if (!model.total) return "Loading the voice model in your browser…";
+  if (model.total < 2e6) return "Loading the voice model in your browser…";
   const mb = (n: number) => Math.round(n / 1e6);
   return `Downloading the voice model to your browser (first time only): ${mb(model.loaded)} of ${mb(model.total)} MB`;
 }
