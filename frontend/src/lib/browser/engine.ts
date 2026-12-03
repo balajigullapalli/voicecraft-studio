@@ -5,18 +5,18 @@ import { ApiError } from "../errors";
 import { assemble, cleanSection, encodeMp3, encodeWav, levelLoudness, pauseAfter, preventClipping, resample } from "./audio";
 import { detectLanguage, prepareScript } from "./text";
 
-const PROVIDER_ID = "kokoro-web";
-const SR = 24000;
+const KOKORO = "kokoro-web";
+const SUPERTONIC = "supertonic-web";
 const OUT_SR = 44100;
 const MAX_CHUNK = 300;
 const RETRIES = 2;
 
-const v = (id: string, name: string, gender: "female" | "male", language: "en-US" | "en-GB", personality: string, description: string, quality: string): Voice => ({
+const v = (id: string, name: string, gender: "female" | "male", language: "en-US" | "en-GB", personality: string, description: string, quality: string | null): Voice => ({
   id, name, gender, language, accent: language === "en-US" ? "American" : "British", personality, description, quality, languages: [language],
 });
 
 // The voices kokoro-js ships (American and British English), with VoiceCraft's studio notes.
-const VOICES: Voice[] = [
+const KOKORO_VOICES: Voice[] = [
   v("af_heart", "Heart", "female", "en-US", "Warm and natural", "Kokoro's top-rated voice: warm, clear and relaxed.", "A"),
   v("af_bella", "Bella", "female", "en-US", "Bright and cheerful female voice", "Lively and upbeat; great for vlogs and intros.", "A-"),
   v("af_nicole", "Nicole", "female", "en-US", "Soft female narrator", "Soft, close and intimate delivery.", "B-"),
@@ -25,6 +25,9 @@ const VOICES: Voice[] = [
   v("af_sarah", "Sarah", "female", "en-US", "Conversational voice", "Casual, talking-to-a-friend tone.", "C+"),
   v("af_alloy", "Alloy", "female", "en-US", "Friendly storyteller", "Friendly and neutral.", "C"),
   v("af_nova", "Nova", "female", "en-US", "Energetic presenter", "Crisp and forward.", "C"),
+  v("af_sky", "Sky", "female", "en-US", "Light and airy", "Light, youthful American voice.", "C-"),
+  v("af_river", "River", "female", "en-US", "Calm and relaxing", "Relaxed, unhurried delivery.", "D"),
+  v("af_jessica", "Jessica", "female", "en-US", "Conversational voice", "Casual and chatty.", "D"),
   v("am_fenrir", "Fenrir", "male", "en-US", "Deep cinematic male", "Strong, deep and dramatic.", "C+"),
   v("am_michael", "Michael", "male", "en-US", "Professional narrator", "Steady, trustworthy narrator.", "C+"),
   v("am_puck", "Puck", "male", "en-US", "Energetic presenter", "Playful and energetic.", "C+"),
@@ -32,6 +35,7 @@ const VOICES: Voice[] = [
   v("am_echo", "Echo", "male", "en-US", "Conversational voice", "Plain, conversational.", "D"),
   v("am_eric", "Eric", "male", "en-US", "Mature professional voice", "Mature and businesslike.", "D"),
   v("am_liam", "Liam", "male", "en-US", "Friendly storyteller", "Young and friendly.", "D"),
+  v("am_adam", "Adam", "male", "en-US", "Plain American male", "Plain delivery; the lowest-rated Kokoro voice, kept for variety.", "F+"),
   v("bf_emma", "Emma", "female", "en-GB", "Professional narrator", "Polished British narrator.", "B-"),
   v("bf_isabella", "Isabella", "female", "en-GB", "Warm and natural", "Warm British voice.", "C"),
   v("bf_alice", "Alice", "female", "en-GB", "Soft female narrator", "Soft British voice.", "D"),
@@ -41,6 +45,41 @@ const VOICES: Voice[] = [
   v("bm_lewis", "Lewis", "male", "en-GB", "Deep cinematic male", "Deeper British voice.", "D+"),
   v("bm_daniel", "Daniel", "male", "en-GB", "Mature professional voice", "Measured British voice.", "D"),
 ];
+
+// Supertonic's ten preset speakers. The model authors publish no descriptions,
+// so we don't invent any: play a sample to hear each one.
+const st = (id: string, name: string): Voice => ({
+  id, name, gender: id.startsWith("F") ? "female" : "male", language: "en-US", accent: "English",
+  personality: "Studio voice", description: `Supertonic preset ${id}. Very natural rhythm and intonation; play a sample to hear it.`,
+  quality: null, languages: ["en-US"],
+});
+const SUPERTONIC_VOICES: Voice[] = [
+  st("F1", "Sora"), st("F2", "Mila"), st("F3", "Nora"), st("F4", "Iris"), st("F5", "Lena"),
+  st("M1", "Arlo"), st("M2", "Owen"), st("M3", "Theo"), st("M4", "Felix"), st("M5", "Jonah"),
+];
+
+type EngineDef = {
+  id: string; name: string; description: string; license: string; homepage: string; worker: string;
+  sampleRate: number; repo: string; sizeGb: number; sizeLabel: string; purpose: string; languages: string[]; voices: Voice[];
+};
+const ENGINES: EngineDef[] = [
+  {
+    id: SUPERTONIC, name: "Supertonic (in your browser)",
+    description: "The most natural-sounding voices in the browser edition: smooth rhythm and intonation. Uses your graphics card when the browser allows it. First use downloads about 260 MB. English only.",
+    license: "OpenRAIL-M", homepage: "https://huggingface.co/onnx-community/Supertonic-TTS-ONNX", worker: "supertonic-worker.js",
+    sampleRate: 44100, repo: "onnx-community/Supertonic-TTS-ONNX", sizeGb: 0.26, sizeLabel: "about 260 MB", purpose: "Supertonic TTS in the browser",
+    languages: ["en-US"], voices: SUPERTONIC_VOICES,
+  },
+  {
+    id: KOKORO, name: "Kokoro (in your browser)",
+    description: "Runs inside this browser tab: nothing to install. First use downloads about 90 MB. English (US and UK) voices.",
+    license: "Apache-2.0", homepage: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX", worker: "kokoro-worker.js",
+    sampleRate: 24000, repo: "onnx-community/Kokoro-82M-v1.0-ONNX", sizeGb: 0.09, sizeLabel: "about 90 MB", purpose: "Kokoro-82M (8-bit) in the browser",
+    languages: ["en-US", "en-GB"], voices: KOKORO_VOICES,
+  },
+];
+const engineOf = (id: string) => ENGINES.find((e) => e.id === id);
+const ALL_VOICES = ENGINES.flatMap((e) => e.voices);
 
 const LANGS: [string, string, string][] = [
   ["en-US", "English (US)", "English"], ["en-GB", "English (UK)", "English"], ["en-IN", "English (India)", "English"],
@@ -54,18 +93,24 @@ const PC_ONLY: Record<string, string> = {
   "zh-CN": "Qwen3-TTS or Kokoro (PC app)", "ko-KR": "Qwen3-TTS (PC app)", "ru-RU": "Qwen3-TTS (PC app)",
 };
 
-// ---------------------------------------------------------------- worker
-type Pending = { resolve: (v: { audio: Float32Array; sampleRate: number; seconds: number }) => void; reject: (e: Error) => void };
-let worker: Worker | null = null;
-let nextId = 1;
-const pending = new Map<number, Pending>();
-const model = { status: "not_loaded" as Provider["status"], loaded: 0, total: 0, error: "" };
-const listeners = new Set<() => void>();
-let measured = { audio: 0, compute: 0 };
+// ---------------------------------------------------------------- workers
+type Result = { audio: Float32Array; sampleRate: number; seconds: number };
+type Pending = { resolve: (v: Result) => void; reject: (e: Error) => void };
+type ModelState = { status: Provider["status"]; loaded: number; total: number; error: string };
+type EngineState = { worker: Worker | null; pending: Map<number, Pending>; model: ModelState; measured: { audio: number; compute: number } };
 
-function getWorker(): Worker {
-  if (worker) return worker;
-  worker = new Worker(`${import.meta.env.BASE_URL}kokoro-worker.js`, { type: "module" });
+let nextId = 1;
+const listeners = new Set<() => void>();
+const states = new Map<string, EngineState>(
+  ENGINES.map((e) => [e.id, { worker: null, pending: new Map(), model: { status: "not_loaded", loaded: 0, total: 0, error: "" }, measured: { audio: 0, compute: 0 } }]),
+);
+const stateOf = (id: string) => states.get(id)!;
+
+function getWorker(def: EngineDef): Worker {
+  const st = stateOf(def.id);
+  if (st.worker) return st.worker;
+  const worker = new Worker(`${import.meta.env.BASE_URL}${def.worker}`, { type: "module" });
+  const { model, pending } = st;
   worker.onmessage = (e: MessageEvent) => {
     const d = e.data;
     if (d.type === "progress") {
@@ -92,21 +137,29 @@ function getWorker(): Worker {
     model.error = e.message || "The voice engine could not start in this browser.";
     pending.forEach((p) => p.reject(new Error(model.error)));
     pending.clear();
-    worker = null;
+    st.worker = null;
   };
+  st.worker = worker;
   return worker;
 }
 
-function speak(text: string, voice: string, speed: number) {
-  return new Promise<{ audio: Float32Array; sampleRate: number; seconds: number }>((resolve, reject) => {
+function speak(engine: string, text: string, voice: string, speed: number) {
+  const def = engineOf(engine)!;
+  const st = stateOf(engine);
+  return new Promise<Result>((resolve, reject) => {
     const id = nextId++;
-    pending.set(id, { resolve, reject });
-    if (model.status === "not_loaded" || model.status === "error") model.status = "loading";
-    getWorker().postMessage({ id, type: "speak", text, voice, speed, device: "wasm" });
+    st.pending.set(id, { resolve, reject });
+    if (st.model.status === "not_loaded" || st.model.status === "error") st.model.status = "loading";
+    getWorker(def).postMessage({ id, type: "speak", text, voice, speed, device: "wasm" });
+  }).then((r) => {
+    st.measured.audio += r.audio.length / r.sampleRate;
+    st.measured.compute += r.seconds;
+    return r;
   });
 }
 
-function modelNote(): string {
+function modelNote(engine: string): string {
+  const { model } = stateOf(engine);
   if (model.status !== "loading") return "";
   if (!model.total) return "Loading the voice model in your browser…";
   const mb = (n: number) => Math.round(n / 1e6);
@@ -138,7 +191,7 @@ function progress(job: Internal): Job["progress"] {
 function publicJob(job: Internal): Job {
   const { body: _b, audio: _a, compute: _c, urls: _u, sectionUrls: _s, cancel: _x, ...rest } = job;
   void _b; void _a; void _c; void _u; void _s; void _x;
-  const note = job.status === "running" ? modelNote() : "";
+  const note = job.status === "running" ? modelNote(job.body.provider) : "";
   return { ...rest, progress: progress(job), error: job.error || "", note, sections: job.sections.map((s) => ({ ...s })) } as Job;
 }
 
@@ -154,6 +207,7 @@ function filename(body: GenerateBody, gender: string) {
 
 async function run(job: Internal) {
   const b = job.body;
+  const SR = engineOf(b.provider)!.sampleRate;
   job.status = "running";
   job.started_at ??= Date.now() / 1000;
   job.error = "";
@@ -173,11 +227,10 @@ async function run(job: Internal) {
       for (;;) {
         s.attempts += 1;
         try {
-          const r = await speak(s.text, b.voice, b.speed);
+          const r = await speak(b.provider, s.text, b.voice, b.speed);
           const cleaned = cleanSection(r.audio, r.sampleRate, b.trim_silence);
           job.audio.set(s.index, cleaned);
           job.compute.set(s.index, r.seconds);
-          measured = { audio: measured.audio + cleaned.length / r.sampleRate, compute: measured.compute + r.seconds };
           const old = job.sectionUrls.get(s.index);
           if (old) URL.revokeObjectURL(old);
           job.sectionUrls.set(s.index, URL.createObjectURL(encodeWav(cleaned, r.sampleRate)));
@@ -208,7 +261,7 @@ async function run(job: Internal) {
     const hi = await resample(master, SR, OUT_SR);
     Object.values(job.urls).forEach((u) => URL.revokeObjectURL(u));
     job.urls = {};
-    const base = filename(b, VOICES.find((x) => x.id === b.voice)?.gender ?? "");
+    const base = filename(b, ALL_VOICES.find((x) => x.id === b.voice)?.gender ?? "");
     job.outputs = {};
     if (b.output_format !== "wav") {
       job.urls.mp3 = URL.createObjectURL(await encodeMp3(hi, OUT_SR, b.mp3_bitrate));
@@ -238,21 +291,22 @@ async function run(job: Internal) {
 
 class Cancelled extends Error {}
 
-function provider(): Provider {
+function provider(def: EngineDef): Provider {
+  const { model, measured } = stateOf(def.id);
   const rtf = measured.compute > 0 && measured.audio > 5 ? measured.audio / measured.compute : null;
   const est = rtf ?? 1;
   return {
-    id: PROVIDER_ID,
-    name: "Kokoro (in your browser)",
-    description: "Runs inside this browser tab: nothing to install. First use downloads about 90 MB. English (US and UK) voices.",
-    license: "Apache-2.0",
-    homepage: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX",
+    id: def.id,
+    name: def.name,
+    description: def.description,
+    license: def.license,
+    homepage: def.homepage,
     installed: true,
     install_hint: "",
     status: model.status,
     detail: model.error,
-    capabilities: { speed: true, speed_method: "native", pitch: false, emotion: false, intensity: false, narration_style: false, auto_language: false, voice_cloning: false, max_chunk_chars: MAX_CHUNK, sample_rate: SR, requires_gpu: false },
-    languages: ["en-US", "en-GB"],
+    capabilities: { speed: true, speed_method: "native", pitch: false, emotion: false, intensity: false, narration_style: false, auto_language: false, voice_cloning: false, max_chunk_chars: MAX_CHUNK, sample_rate: def.sampleRate, requires_gpu: false },
+    languages: def.languages,
     device: "cpu",
     speed: {
       device: "cpu",
@@ -261,8 +315,8 @@ function provider(): Provider {
       label: rtf === null ? "Depends on your device" : est >= 1 ? "Real-time or faster" : "Slower than real-time",
       minutes_for_10_min_audio: Math.round((10 / est) * 10) / 10,
     },
-    models: [{ repo_id: "onnx-community/Kokoro-82M-v1.0-ONNX", approx_size_gb: 0.09, purpose: "Kokoro-82M (8-bit) in the browser", required: true, downloaded: model.status === "ready" }],
-    voices: VOICES,
+    models: [{ repo_id: def.repo, approx_size_gb: def.sizeGb, purpose: def.purpose, required: true, downloaded: model.status === "ready" }],
+    voices: def.voices,
   };
 }
 
@@ -274,7 +328,7 @@ function hardware(): Hardware {
 const languages = (): Language[] =>
   LANGS.map(([code, name, native]) => ({
     code, name, native,
-    providers: code === "en-US" || code === "en-GB" ? [PROVIDER_ID] : [],
+    providers: ENGINES.filter((e) => e.languages.includes(code)).map((e) => e.id),
     note: PC_ONLY[code] ? `Not in the browser edition. Available in the PC app with ${PC_ONLY[code]}.` : "No engine speaks this language yet.",
   }));
 
@@ -285,19 +339,22 @@ function getJob(id: string) {
 }
 
 function validate(body: { language: string; provider: string; voice: string }) {
-  if (body.provider !== PROVIDER_ID) throw new ApiError("This engine is only available in the PC app.", 404);
-  const voice = VOICES.find((x) => x.id === body.voice);
-  if (!["en-US", "en-GB"].includes(body.language)) throw new ApiError("The browser edition only speaks English (US and UK).", 422);
+  const def = engineOf(body.provider);
+  if (!def) throw new ApiError("This engine is only available in the PC app.", 404);
+  const voice = def.voices.find((x) => x.id === body.voice);
+  if (!def.languages.includes(body.language)) {
+    throw new ApiError(def.id === SUPERTONIC ? "Supertonic speaks American English only. Use Kokoro for British English." : "The browser edition only speaks English (US and UK).", 422);
+  }
   if (!voice || !voice.languages.includes(body.language)) throw new ApiError("Choose a voice for this language.", 422);
 }
 
 const previewCache = new Map<string, string>();
 
 export const browserApi: Api = {
-  health: async () => ({ status: "ok", ffmpeg: false, providers: { [PROVIDER_ID]: model.status } }),
-  system: async () => ({ hardware: hardware(), providers: [provider()], default_provider: PROVIDER_ID, models_dir: "browser cache", offline_ready: model.status === "ready" }),
+  health: async () => ({ status: "ok", ffmpeg: false, providers: Object.fromEntries(ENGINES.map((e) => [e.id, stateOf(e.id).model.status])) }),
+  system: async () => ({ hardware: hardware(), providers: ENGINES.map(provider), default_provider: KOKORO, models_dir: "browser cache", offline_ready: ENGINES.some((e) => stateOf(e.id).model.status === "ready") }),
   languages: async () => ({ languages: languages() }),
-  voices: async () => ({ providers: [provider()] }),
+  voices: async () => ({ providers: ENGINES.map(provider) }),
   detectLanguage: async (text) => detectLanguage(text),
   prepare: async (body) => {
     const p = prepareScript(body.script, body.language, body.mode, body.chunk_chars ?? MAX_CHUNK, body.pronunciations, body.skip_bracketed);
@@ -307,7 +364,7 @@ export const browserApi: Api = {
   generate: async (body) => {
     if (!body.script.trim()) throw new ApiError("Please paste a script before converting.", 422);
     validate(body);
-    const voice = VOICES.find((x) => x.id === body.voice)!;
+    const voice = ALL_VOICES.find((x) => x.id === body.voice)!;
     const id = Math.random().toString(36).slice(2, 14);
     const job: Internal = {
       id, status: "queued", stage: "preparing", stage_index: 1, stages_total: 7,
@@ -355,14 +412,14 @@ export const browserApi: Api = {
   },
   preview: async (body) => {
     validate(body);
-    const key = `${body.voice}|${body.speed}`;
+    const key = `${body.provider}|${body.voice}|${body.speed}`;
     const cached = previewCache.get(key);
     if (cached) return cached;
     const text = body.language === "en-GB"
       ? "Hello there. This is how your next video could sound: clear, calm, and easy to follow."
       : "Hi! This is how your next YouTube video could sound. Clear, warm, and ready to tell your story.";
     try {
-      const r = await speak(text, body.voice, body.speed);
+      const r = await speak(body.provider, text, body.voice, body.speed);
       const url = URL.createObjectURL(encodeWav(cleanSection(r.audio, r.sampleRate, true), r.sampleRate));
       previewCache.set(key, url);
       return url;
@@ -379,4 +436,8 @@ export function onModelProgress(fn: () => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-export const modelState = model;
+/** Whether an engine's model still has to be downloaded, and roughly how big it is. */
+export function modelInfo(engine: string): { ready: boolean; size: string } {
+  const def = engineOf(engine) ?? ENGINES[1];
+  return { ready: stateOf(def.id).model.status === "ready", size: def.sizeLabel };
+}

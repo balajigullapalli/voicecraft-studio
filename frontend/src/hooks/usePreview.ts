@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, BROWSER_MODE } from "../lib/api";
-import { modelState } from "../lib/browser/engine";
+import { modelInfo } from "../lib/browser/engine";
 import { useApp } from "../state";
 import { PreviewState } from "../components/VoiceCard";
 
@@ -35,7 +35,8 @@ export function usePreview() {
       try {
         let url = cache.current.get(key);
         if (!url) {
-          if (BROWSER_MODE && modelState.status !== "ready") toast("info", "First time: downloading the voice model to your browser (about 90 MB). This happens once.");
+          const info = BROWSER_MODE ? modelInfo(provider) : null;
+          if (info && !info.ready) toast("info", `First time: downloading this voice model to your browser (${info.size}). This happens once.`);
           url = await api.preview(body);
           cache.current.set(key, url);
         }

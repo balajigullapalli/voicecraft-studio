@@ -179,8 +179,8 @@ export function StudioPage() {
       <ServerOffline />
       {BROWSER_MODE && (
         <div className="mb-6 rounded-2xl border border-violet-300/50 bg-violet-50/70 px-4 py-3 text-sm text-violet-900 dark:bg-violet-500/10 dark:text-violet-100">
-          <b>Browser edition.</b> Kokoro's English (US and UK) voices run right here in your browser: nothing to install, and your script never
-          leaves this computer. The first voiceover downloads the voice model (about 90 MB) once. For Qwen3-TTS, Hindi and more languages, use the{" "}
+          <b>Browser edition.</b> Two English voice engines run right here in your browser: Kokoro (US and UK, about 90 MB) and Supertonic (the
+          most natural, about 260 MB). Nothing to install, and your script never leaves this computer. Each model downloads once, the first time you use it. For Qwen3-TTS, Hindi and more languages, use the{" "}
           <a className="font-semibold underline" href="https://github.com/balajigullapalli/voicecraft-studio#4-install-and-run-windows-one-click" target="_blank" rel="noreferrer">
             free PC app
           </a>

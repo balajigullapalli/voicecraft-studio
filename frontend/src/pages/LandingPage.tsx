@@ -126,7 +126,7 @@ function SamplePlayer() {
 
 const STEPS = [
   ["Paste your script", "Any length. Paragraphs and line breaks are kept, and production notes in [brackets] are skipped."],
-  ["Pick a voice", "23 English voices, American and British. Play a sample of any of them before you choose."],
+  ["Pick a voice", "37 English voices from two engines, American and British. Play a sample of any of them before you choose."],
   ["Download the MP3", "Volume is levelled for YouTube, pauses sound natural, and you can grab a matching subtitle file too."],
 ];
 
@@ -144,7 +144,7 @@ const COMPARE: [string, string, string][] = [
   ["Account", "None", "Sign-up required"],
   ["Script length", "No limit", "Limited by your credits"],
   ["Where your script goes", "Stays on your device", "Uploaded to their servers"],
-  ["Voices", "23 English voices here, more in the PC app", "Big libraries, many languages, voice cloning"],
+  ["Voices", "37 English voices here, more in the PC app", "Big libraries, many languages, voice cloning"],
 ];
 
 const FAQ: [string, string][] = [
@@ -154,7 +154,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "Where does my script go?",
-    "Nowhere. The only things this page downloads are the app itself and the voice model files (about 90 MB, once). A small public counter also records page views.",
+    "Nowhere. The only things this page downloads are the app itself and the voice model you pick (about 90 MB for Kokoro or 260 MB for Supertonic, once). A small public counter also records page views.",
   ],
   [
     "Can I use the audio in monetized videos?",
@@ -217,7 +217,7 @@ export function LandingPage() {
                 <Github size={18} /> See the code
               </a>
             </div>
-            <p className="mt-5 text-sm text-ink-faint dark:text-white/50">Works best in Chrome or Edge on a laptop. The first run downloads a 90 MB voice model, once.</p>
+            <p className="mt-5 text-sm text-ink-faint dark:text-white/50">Works best in Chrome or Edge on a laptop. The first run downloads the voice model once (90 to 260 MB).</p>
           </div>
           <SamplePlayer />
         </section>
