@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { Footer } from "./components/Footer";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/ui";
 import { AboutPage, HistoryPage, ProjectsPage, SettingsPage, VoiceLibraryPage } from "./pages/OtherPages";
@@ -27,6 +28,7 @@ function Shell() {
             {content}
           </motion.div>
         </AnimatePresence>
+        <Footer />
       </main>
       <Toasts />
     </div>
