@@ -89,7 +89,7 @@ export async function resample(audio: Float32Array, from: number, to: number): P
   const length = Math.ceil((audio.length * to) / from);
   const ctx = new OfflineAudioContext(1, length, to);
   const buffer = ctx.createBuffer(1, audio.length, from);
-  buffer.copyToChannel(audio, 0);
+  buffer.copyToChannel(new Float32Array(audio), 0);
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   src.connect(ctx.destination);
