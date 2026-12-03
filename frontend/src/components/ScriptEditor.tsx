@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ClipboardPaste, Clock, Maximize2, Minimize2, RotateCcw, Save, Trash2, Type } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ClipboardPaste, Clock, FileUp, Maximize2, Minimize2, RotateCcw, Save, Trash2, Type } from "lucide-react";
+import { type DragEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../state";
 import { countWords, formatDuration } from "../lib/format";
 import { WORDS_PER_MINUTE } from "../lib/options";
@@ -69,6 +69,34 @@ export function ScriptEditor() {
     }
   };
 
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!/\.(txt|md|markdown|srt|text)$/i.test(file.name) && !file.type.startsWith("text/")) {
+      return toast("info", "That doesn't look like a text file. Use a .txt or .md file.");
+    }
+    const text = await file.text();
+    if (!text.trim()) return toast("info", `“${file.name}” is empty.`);
+    // Appended as-is, so nothing you wrote is changed.
+    setScript(script.trim() ? `${script.trimEnd()}\n\n${text}` : text);
+    toast("success", `Added “${file.name}” to your script.`);
+  };
+  const dropProps = {
+    onDragOver: (e: DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: () => setDragging(false),
+    onDrop: (e: DragEvent) => {
+      if (!e.dataTransfer.files.length) return;
+      e.preventDefault();
+      setDragging(false);
+      void importFile(e.dataTransfer.files[0]);
+    },
+  };
+
   const clear = () => {
     if (!script) return;
     setCleared(script);
@@ -81,6 +109,19 @@ export function ScriptEditor() {
       <button className="btn-ghost" onClick={paste}>
         <ClipboardPaste size={16} /> Paste script
       </button>
+      <button className="btn-ghost" onClick={() => fileInput.current?.click()} title="Import a .txt or .md file (or drop it on the editor)">
+        <FileUp size={16} /> Import file
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".txt,.md,.markdown,.text,text/plain,text/markdown"
+        className="hidden"
+        onChange={(e) => {
+          void importFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
       {cleared !== null ? (
         <button
           className="btn-ghost"
@@ -117,16 +158,24 @@ export function ScriptEditor() {
       <span className="inline-flex items-center gap-1.5">
         <Clock size={15} /> about <b className="text-ink dark:text-white">{stats.words ? formatDuration(stats.seconds) : "0 sec"}</b> of narration
       </span>
-      <span className="ml-auto text-xs text-ink-faint dark:text-white/40">Autosaved on this computer</span>
+      <span className="ml-auto text-xs text-ink-faint dark:text-white/40">
+        <kbd className="rounded border border-paper-line px-1 font-sans dark:border-night-line">Ctrl</kbd> +{" "}
+        <kbd className="rounded border border-paper-line px-1 font-sans dark:border-night-line">Enter</kbd> to convert · autosaved on this device
+      </span>
     </div>
   );
 
   return (
     <>
-      <section className="card overflow-hidden" aria-labelledby="script-title">
+      <section className={`card relative overflow-hidden ${dragging ? "ring-2 ring-clay-500" : ""}`} aria-labelledby="script-title" {...dropProps}>
+        {dragging && (
+          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-paper/85 font-display text-xl font-semibold text-clay-700 dark:bg-night/85 dark:text-clay-300">
+            Drop your script file to add it
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
           <div>
-            <h2 id="script-title" className="text-lg font-bold">
+            <h2 id="script-title" className="font-display text-xl font-semibold">
               Your script
             </h2>
             <p className="hint">No length limit. Paragraphs, punctuation and line breaks are kept.</p>
@@ -149,7 +198,7 @@ export function ScriptEditor() {
             aria-label="Full-screen script editor"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-paper-line px-6 py-3 dark:border-night-line">
-              <h2 className="text-lg font-bold">Full-screen editor</h2>
+              <h2 className="font-display text-xl font-semibold">Full-screen editor</h2>
               {toolbar}
             </div>
             <div className="flex-1 overflow-y-auto">

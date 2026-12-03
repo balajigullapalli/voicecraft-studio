@@ -1,4 +1,21 @@
 /** @type {import('tailwindcss').Config} */
+
+// Warm, print-inspired palette: paper, ink and a clay accent.
+// The `violet` scale is remapped to clay so every accent in the app follows it.
+const clay = {
+  50: "#fbf1ec",
+  100: "#f6e0d6",
+  200: "#edc0ad",
+  300: "#e29a7f",
+  400: "#d67858",
+  450: "#cf6a48",
+  500: "#c65d3b",
+  600: "#ad4c2e",
+  700: "#8e3d26",
+  800: "#6f3121",
+  900: "#55271c",
+};
+
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   darkMode: "class",
@@ -6,21 +23,24 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', "system-ui", "Segoe UI", "sans-serif"],
+        display: ['"Fraunces"', "Georgia", "serif"],
       },
       colors: {
-        paper: { DEFAULT: "#fbf8f4", card: "#ffffff", line: "#ece6df" },
-        ink: { DEFAULT: "#1d1730", soft: "#5b5470", faint: "#8d87a0" },
-        violet: { 450: "#8b5cf6" },
-        coral: { 400: "#ff8a7a", 500: "#ff6f61" },
-        night: { DEFAULT: "#14111f", card: "#1d1930", line: "#2d2843" },
+        paper: { DEFAULT: "#f7f3ec", card: "#fffdf9", line: "#e6ddcf" },
+        ink: { DEFAULT: "#1f1b16", soft: "#5c5348", faint: "#8f8577" },
+        violet: clay,
+        clay,
+        sage: { 100: "#e4e8dc", 500: "#6b7b5c", 700: "#4b5940" },
+        coral: { 400: "#d9826a", 500: "#c4644a" },
+        night: { DEFAULT: "#161310", card: "#201c18", line: "#352f29" },
       },
       boxShadow: {
-        soft: "0 1px 2px rgba(29,23,48,.04), 0 8px 24px -8px rgba(29,23,48,.10)",
-        lift: "0 2px 4px rgba(29,23,48,.06), 0 18px 40px -12px rgba(91,63,200,.28)",
+        soft: "0 1px 0 rgba(31,27,22,.04), 0 6px 18px -10px rgba(31,27,22,.18)",
+        lift: "0 1px 0 rgba(31,27,22,.06), 0 12px 28px -14px rgba(31,27,22,.35)",
       },
       backgroundImage: {
-        brand: "linear-gradient(120deg,#7c3aed 0%,#6366f1 45%,#3b82f6 75%,#ff7a6b 120%)",
-        glow: "radial-gradient(60% 80% at 10% 0%,rgba(139,92,246,.16),transparent 60%),radial-gradient(50% 60% at 100% 10%,rgba(255,122,107,.14),transparent 60%)",
+        brand: "linear-gradient(0deg,#c65d3b,#c65d3b)",
+        glow: "none",
       },
       keyframes: {
         wave: { "0%,100%": { transform: "scaleY(.25)" }, "50%": { transform: "scaleY(1)" } },

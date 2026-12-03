@@ -76,6 +76,7 @@ export type Section = {
   text: string;
   paragraph: number;
   ends_paragraph: boolean;
+  ends_sentence?: boolean;
   status: "pending" | "generating" | "done" | "failed";
   attempts: number;
   error: string;

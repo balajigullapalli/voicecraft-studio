@@ -145,20 +145,35 @@ export function StudioPage() {
     await submit(studio.mode, seed);
   };
 
+  // Ctrl+Enter (Cmd+Enter on a Mac) converts, with the same checks as the button.
+  const convertRef = useRef(convert);
+  convertRef.current = convert;
+  const canConvert = hasText && !submitting && !busy;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canConvert) {
+        e.preventDefault();
+        void convertRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canConvert]);
+
   const pendingSeed = useRef<number | null>(null);
   const noEngine = !catalog.loading && !catalog.error && catalog.providers.every((p) => !p.installed);
   const studioVoices = provider ? provider.voices.filter((v) => v.languages.includes(studio.language)).map((v) => ({ provider, voice: v })) : [];
 
   return (
     <div className="mx-auto w-full max-w-[1240px]">
-      <div className="mb-8 rounded-[28px] bg-glow px-1 pb-2 pt-1">
-        <h1 className="max-w-3xl text-[32px] font-extrabold leading-[1.05] tracking-tight sm:text-[46px]">
-          Turn your script into a{" "}
-          <span className="bg-brand bg-clip-text text-transparent">natural voiceover</span>
-        </h1>
-        <p className="hint mt-3 max-w-2xl text-base sm:text-[17px]">
-          Paste your script, choose a language and voice, and download a studio-quality MP3. Everything runs privately on your own device.
-        </p>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-3 border-b border-paper-line pb-5 dark:border-night-line">
+        <div>
+          <p className="text-sm font-medium text-ink-faint dark:text-white/50">Voiceover studio</p>
+          <h1 className="mt-1 font-display text-[32px] font-semibold leading-[1.08] tracking-tight sm:text-[40px]">
+            Paste it. Pick a voice. Download.
+          </h1>
+        </div>
+        <p className="hint max-w-sm text-sm">Everything below runs on your own device. Nothing you type is uploaded.</p>
       </div>
 
       <ServerOffline />
@@ -291,7 +306,7 @@ export function StudioPage() {
       <section ref={voicesRef} className="mt-10 scroll-mt-6" aria-labelledby="voices-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="voices-title" className="text-2xl font-extrabold tracking-tight">
+            <h2 id="voices-title" className="font-display text-2xl font-semibold tracking-tight">
               Voices for {catalog.languages.find((l) => l.code === studio.language)?.name ?? studio.language}
             </h2>
             <p className="hint">Samples are generated live by {provider?.name ?? "the engine"} on your computer, so what you hear is what you get.</p>

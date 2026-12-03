@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
+    "@fontsource/fraunces": "^5.1.0",
     "@fontsource/plus-jakarta-sans": "^5.1.0",
     "framer-motion": "^11.11.0",
     "lucide-react": "^0.460.0",

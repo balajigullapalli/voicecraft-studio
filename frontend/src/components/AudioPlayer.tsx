@@ -81,7 +81,7 @@ export function AudioPlayer({ src, title }: { src: string; title: string }) {
   const progress = duration ? time / duration : 0;
 
   return (
-    <div className="rounded-3xl bg-gradient-to-br from-violet-600 via-indigo-600 to-sky-600 p-5 text-white shadow-lift sm:p-6">
+    <div className="rounded-3xl bg-[#1f1b16] p-5 text-[#f7f3ec] shadow-lift sm:p-6">
       <audio
         ref={audio}
         src={src}
@@ -95,7 +95,7 @@ export function AudioPlayer({ src, title }: { src: string; title: string }) {
       <div className="flex items-center gap-4">
         <button
           onClick={toggle}
-          className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-white text-violet-700 shadow-lg transition hover:scale-105"
+          className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#f7f3ec] text-[#1f1b16] shadow-lg transition hover:scale-105"
           aria-label={playing ? "Pause" : "Play"}
         >
           {playing ? <Pause size={24} /> : <Play size={24} className="ml-1" />}
@@ -143,7 +143,7 @@ export function AudioPlayer({ src, title }: { src: string; title: string }) {
         {(peaks && peaks.length ? peaks : Array.from({ length: BARS }, () => 0.08)).map((p, i) => (
           <span
             key={i}
-            className={i / BARS <= progress ? "bg-white" : "bg-white/35"}
+            className={i / BARS <= progress ? "bg-[#e29a7f]" : "bg-white/25"}
             style={{ height: `${Math.round(p * 100)}%`, flex: 1, borderRadius: 2, minWidth: 1 }}
           />
         ))}

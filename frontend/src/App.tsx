@@ -2,12 +2,21 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Footer } from "./components/Footer";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/ui";
+import { LandingPage } from "./pages/LandingPage";
 import { AboutPage, HistoryPage, ProjectsPage, SettingsPage, VoiceLibraryPage } from "./pages/OtherPages";
 import { StudioPage } from "./pages/StudioPage";
 import { AppProvider, useApp } from "./state";
 
 function Shell() {
   const { page } = useApp();
+  if (page === "home") {
+    return (
+      <>
+        <LandingPage />
+        <Toasts />
+      </>
+    );
+  }
   const content = {
     studio: <StudioPage />,
     voices: <VoiceLibraryPage />,

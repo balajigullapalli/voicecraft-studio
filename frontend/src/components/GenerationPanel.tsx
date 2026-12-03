@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
-import { AlertTriangle, Ban, Check, ChevronDown, Download, Loader2, Play, RefreshCw, Shuffle, UserRound, X } from "lucide-react";
+import { AlertTriangle, Ban, Captions, Check, ChevronDown, Download, Loader2, Play, RefreshCw, Shuffle, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { api, Job } from "../lib/api";
 import { cx, formatClock, formatDuration } from "../lib/format";
+import { buildSrt, srtFilename } from "../lib/subtitles";
 import { useApp } from "../state";
 import { AudioPlayer } from "./AudioPlayer";
 
@@ -23,7 +24,7 @@ function LiveWave() {
       {Array.from({ length: 28 }).map((_, i) => (
         <span
           key={i}
-          className="w-1.5 origin-center animate-wave rounded-full bg-gradient-to-b from-violet-500 to-coral-400 motion-reduce:animate-none"
+          className="w-1.5 origin-center animate-wave rounded-full bg-clay-500 motion-reduce:animate-none"
           style={{ height: `${30 + ((i * 37) % 70)}%`, animationDelay: `${(i % 7) * 0.12}s` }}
         />
       ))}
@@ -54,7 +55,7 @@ export function GenerationPanel({ job, onCancel, onRegenerate, onResume, onChang
     <motion.section layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card overflow-hidden" aria-live="polite" aria-label="Voiceover generation">
       <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
         <div>
-          <h2 className="text-lg font-bold">
+          <h2 className="font-display text-xl font-semibold">
             {busy ? "Creating your voiceover" : job.status === "completed" ? "Your voiceover is ready" : job.status === "cancelled" ? "Generation cancelled" : "Generation stopped"}
           </h2>
           <p className="hint">
@@ -135,6 +136,22 @@ export function GenerationPanel({ job, onCancel, onRegenerate, onResume, onChang
               <a className="btn-ghost" href={api.audioUrl(job.id, "wav", true)} download={job.outputs.wav}>
                 <Download size={16} /> Download WAV
               </a>
+            )}
+            {job.sections.length > 0 && job.sections.every((x) => x.status === "done") && (
+              <button
+                className="btn-ghost"
+                onClick={() => {
+                  const url = URL.createObjectURL(new Blob([buildSrt(job)], { type: "application/x-subrip" }));
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = srtFilename(job.outputs.mp3 ?? job.outputs.wav);
+                  a.click();
+                  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+                }}
+                title="Subtitle file timed to this voiceover, ready for YouTube"
+              >
+                <Captions size={16} /> Download subtitles (.srt)
+              </button>
             )}
             <button className="btn-ghost" onClick={() => onRegenerate(false)} title="Generate again with the current settings">
               <RefreshCw size={16} /> Regenerate voiceover

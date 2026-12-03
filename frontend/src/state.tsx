@@ -1,9 +1,9 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, ApiError, Hardware, Language, Pronunciation, Provider, Voice } from "./lib/api";
+import { api, ApiError, BROWSER_MODE, Hardware, Language, Pronunciation, Provider, Voice } from "./lib/api";
 import { useStored } from "./lib/storage";
 import { uid } from "./lib/format";
 
-export type Page = "studio" | "voices" | "projects" | "history" | "settings" | "about";
+export type Page = "home" | "studio" | "voices" | "projects" | "history" | "settings" | "about";
 
 export type StudioState = {
   language: string;
@@ -114,7 +114,10 @@ export const AppContext = createContext<Ctx | null>(null);
 
 function pageFromHash(): Page {
   const h = window.location.hash.replace("#", "") as Page;
-  return ["studio", "voices", "projects", "history", "settings", "about"].includes(h) ? h : "studio";
+  const pages: Page[] = ["studio", "voices", "projects", "history", "settings", "about"];
+  if (BROWSER_MODE) pages.push("home");
+  // The hosted site opens on the landing page; the PC app goes straight to the studio.
+  return pages.includes(h) ? h : BROWSER_MODE ? "home" : "studio";
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

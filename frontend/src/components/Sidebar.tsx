@@ -1,10 +1,11 @@
-import { AudioLines, FolderOpen, History, Info, Library, Menu, Mic2, Settings, X } from "lucide-react";
+import { AudioLines, FolderOpen, History, Home, Info, Library, Menu, Mic2, Settings, X } from "lucide-react";
 import { useState } from "react";
 import { Page, useApp } from "../state";
 import { cx } from "../lib/format";
 import { BROWSER_MODE } from "../lib/api";
 
 const ITEMS: { id: Page; label: string; icon: typeof Mic2 }[] = [
+  ...(BROWSER_MODE ? [{ id: "home" as Page, label: "Home", icon: Home }] : []),
   { id: "studio", label: "Voiceover Studio", icon: Mic2 },
   { id: "voices", label: "Voice Library", icon: Library },
   { id: "projects", label: "My Projects", icon: FolderOpen },
@@ -20,7 +21,7 @@ export function Logo() {
         <AudioLines size={20} />
       </span>
       <span className="leading-tight">
-        <span className="block text-[17px] font-extrabold tracking-tight">VoiceCraft</span>
+        <span className="block font-display text-[19px] font-semibold tracking-tight">VoiceCraft</span>
         <span className="block text-xs font-medium text-ink-faint dark:text-white/50">{BROWSER_MODE ? "Studio · runs in your browser" : "Studio · runs on your PC"}</span>
       </span>
     </div>

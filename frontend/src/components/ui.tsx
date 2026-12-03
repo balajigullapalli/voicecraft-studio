@@ -160,7 +160,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
             className={cx("card relative flex max-h-[90vh] w-full flex-col overflow-hidden", wide ? "max-w-4xl" : "max-w-lg")}
           >
             <div className="flex items-center justify-between border-b border-paper-line px-6 py-4 dark:border-night-line">
-              <h2 className="text-lg font-bold">{title}</h2>
+              <h2 className="font-display text-xl font-semibold">{title}</h2>
               <button className="btn-icon" aria-label="Close" onClick={onClose}>
                 <X size={18} />
               </button>
@@ -177,7 +177,7 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
   return (
     <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">{icon}</span>
-      <h3 className="text-lg font-bold">{title}</h3>
+      <h3 className="font-display text-xl font-semibold">{title}</h3>
       <p className="hint max-w-md">{text}</p>
       {action}
     </div>
@@ -188,7 +188,7 @@ export function PageHeader({ title, text, children }: { title: string; text?: st
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-[40px] sm:leading-[1.05]">{title}</h1>
+        <h1 className="font-display text-[34px] font-semibold tracking-tight sm:text-[44px] sm:leading-[1.05]">{title}</h1>
         {text && <p className="hint mt-2 max-w-2xl text-base">{text}</p>}
       </div>
       {children}

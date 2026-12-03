@@ -4,12 +4,12 @@ import { Voice } from "../lib/api";
 import { cx } from "../lib/format";
 
 const GRADIENTS = [
-  "from-violet-500 to-indigo-500",
-  "from-indigo-500 to-sky-500",
-  "from-fuchsia-500 to-violet-500",
-  "from-coral-400 to-fuchsia-500",
-  "from-sky-500 to-emerald-400",
-  "from-amber-400 to-coral-500",
+  "bg-[#c65d3b]",
+  "bg-[#6b7b5c]",
+  "bg-[#3d5a6c]",
+  "bg-[#a3773d]",
+  "bg-[#7a4e63]",
+  "bg-[#2f2a24]",
 ];
 
 function hash(s: string) {
@@ -45,7 +45,7 @@ export function VoiceCard({ voice, languageName, engineName, selected, favorite,
       aria-label={`${voice.name}, ${voice.personality}`}
     >
       <div className="flex items-start gap-3">
-        <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-lg font-bold text-white", g)} aria-hidden>
+        <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-2xl font-display text-xl font-semibold text-white", g)} aria-hidden>
           {voice.name.slice(0, 1)}
         </span>
         <div className="min-w-0 flex-1">
