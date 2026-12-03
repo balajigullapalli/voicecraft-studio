@@ -6,7 +6,22 @@ Paste your script, pick a language, voice and delivery, click **Convert to Voice
 Everything runs locally with open‑source models (**Qwen3‑TTS** and **Kokoro‑82M**). No cloud, no paid API keys, and after the
 one‑time setup it works offline.
 
-> GitHub is only used to store this source code. Model weights, generated audio, virtual environments and `node_modules`
+### Two ways to use it
+
+| | **Browser edition** | **PC app** (full) |
+|---|---|---|
+| Open | https://balajigullapalli.github.io/voicecraft-studio/ | `setup.bat` once, then `start.bat` |
+| Install | Nothing | Python, models (asks first) |
+| Engines | Kokoro‑82M running inside your browser | Qwen3‑TTS + Kokoro‑82M |
+| Languages | English (US, UK) | 12 languages incl. Hindi, Japanese, German, Korean… |
+| Emotion / style control | – | ✓ (Qwen3‑TTS 1.7B) |
+| First use | Downloads ~90 MB model into the browser cache | Downloads models into `models\` |
+| History | Until the tab is closed | Kept on disk (auto clean‑up) |
+
+The browser edition is the same website with an in‑browser engine (`frontend/src/lib/browser/`). Your script never leaves
+your device in either version.
+
+> GitHub stores this source code and hosts the static browser edition. Model weights, generated audio, virtual environments and `node_modules`
 > are never committed.
 
 ---

@@ -105,6 +105,7 @@ export function GenerationPanel({ job, onCancel, onRegenerate, onResume, onChang
                 : "Working…"}
             {" "}You can leave this page; the voiceover keeps going and will be here when you return.
           </p>
+          {job.note && <p className="mt-3 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-800 dark:bg-violet-500/15 dark:text-violet-100">{job.note}</p>}
           {current && <p className="mt-3 line-clamp-2 rounded-xl bg-ink/[.03] px-3 py-2 text-sm italic text-ink-soft dark:bg-white/5 dark:text-white/60">“{current.text}”</p>}
           <ol className="mt-5 grid gap-1.5 text-sm sm:grid-cols-2">
             {STAGES.map((s, i) => {

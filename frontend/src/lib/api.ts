@@ -99,6 +99,7 @@ export type Job = {
   outputs: Partial<Record<"mp3" | "wav", string>>;
   voice_label: string;
   seed: number;
+  note?: string; // browser edition: model download status
   config: Record<string, unknown> & { language: string; provider: string; voice: string };
   sections: Section[];
 };
@@ -126,13 +127,12 @@ export type GenerateBody = {
   seed?: number | null;
 };
 
-export class ApiError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-  }
-}
+export { ApiError } from "./errors";
+import { ApiError } from "./errors";
+import { browserApi } from "./browser/engine";
+
+/** Browser edition (GitHub Pages): Kokoro runs inside the browser, no server needed. */
+export const BROWSER_MODE = import.meta.env?.VITE_BROWSER_ONLY === "1";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -161,7 +161,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const api = {
+const serverApi = {
   health: () => request<{ status: string; ffmpeg: boolean; providers: Record<string, string> }>("/api/health"),
   system: () =>
     request<{ hardware: Hardware; providers: Provider[]; default_provider: string; models_dir: string; offline_ready: boolean }>(
@@ -215,3 +215,6 @@ export const api = {
     `${API_BASE}/api/tts/jobs/${id}/audio?format=${format}${download ? "&download=true" : ""}`,
   sectionUrl: (id: string, index: number) => `${API_BASE}/api/tts/jobs/${id}/sections/${index}/audio`,
 };
+
+export type Api = typeof serverApi;
+export const api: Api = BROWSER_MODE ? browserApi : serverApi;

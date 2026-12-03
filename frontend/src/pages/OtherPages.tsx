@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AudioPlayer } from "../components/AudioPlayer";
 import { EmptyState, Field, PageHeader, Segmented, ServerOffline } from "../components/ui";
 import { VoiceGrid } from "../components/VoiceGrid";
-import { api, ApiError, Job } from "../lib/api";
+import { api, ApiError, BROWSER_MODE, Job } from "../lib/api";
 import { formatClock, formatDate } from "../lib/format";
 import { STYLES } from "../lib/options";
 import { useApp } from "../state";
@@ -135,7 +135,7 @@ export function HistoryPage() {
 
   return (
     <div className="mx-auto max-w-[1000px]">
-      <PageHeader title="Audio History" text="Voiceovers made on this computer. Files are cleaned up automatically after a few days (change AUDIO_TTL_HOURS in .env)." />
+      <PageHeader title="Audio History" text={BROWSER_MODE ? "Voiceovers made in this tab. Download the ones you want to keep: they disappear when you close or reload the page." : "Voiceovers made on this computer. Files are cleaned up automatically after a few days (change AUDIO_TTL_HOURS in .env)."} />
       <ServerOffline />
       {jobs === null ? (
         <div className="flex flex-col gap-3">

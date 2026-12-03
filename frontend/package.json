@@ -8,9 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:web": "VITE_BROWSER_ONLY=1 VITE_BASE=/voicecraft-studio/ npm run build"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@fontsource/plus-jakarta-sans": "^5.1.0",
     "framer-motion": "^11.11.0",
     "lucide-react": "^0.460.0",

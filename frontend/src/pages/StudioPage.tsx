@@ -9,7 +9,7 @@ import { ScriptEditor } from "../components/ScriptEditor";
 import { ServerOffline, Tip } from "../components/ui";
 import { VoiceGrid } from "../components/VoiceGrid";
 import { useActiveJob } from "../hooks/useJob";
-import { api, ApiError, GenerateBody, Prepared } from "../lib/api";
+import { api, ApiError, BROWSER_MODE, GenerateBody, Prepared } from "../lib/api";
 import { cx } from "../lib/format";
 import { useApp } from "../state";
 
@@ -157,11 +157,21 @@ export function StudioPage() {
           <span className="bg-brand bg-clip-text text-transparent">natural voiceover</span>
         </h1>
         <p className="hint mt-3 max-w-2xl text-base sm:text-[17px]">
-          Paste your script, choose a language and voice, and download a studio-quality MP3. Everything runs privately on this computer.
+          Paste your script, choose a language and voice, and download a studio-quality MP3. Everything runs privately on your own device.
         </p>
       </div>
 
       <ServerOffline />
+      {BROWSER_MODE && (
+        <div className="mb-6 rounded-2xl border border-violet-300/50 bg-violet-50/70 px-4 py-3 text-sm text-violet-900 dark:bg-violet-500/10 dark:text-violet-100">
+          <b>Browser edition.</b> Kokoro's English (US and UK) voices run right here in your browser: nothing to install, and your script never
+          leaves this computer. The first voiceover downloads the voice model (about 90 MB) once. For Qwen3-TTS, Hindi and more languages, use the{" "}
+          <a className="font-semibold underline" href="https://github.com/balajigullapalli/voicecraft-studio#4-install-and-run-windows-one-click" target="_blank" rel="noreferrer">
+            free PC app
+          </a>
+          .
+        </div>
+      )}
       {noEngine && (
         <div role="alert" className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-400/40 bg-amber-50 px-4 py-3 text-sm dark:bg-amber-500/10">
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />

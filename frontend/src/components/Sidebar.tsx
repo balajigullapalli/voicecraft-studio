@@ -2,6 +2,7 @@ import { AudioLines, FolderOpen, History, Info, Library, Menu, Mic2, Settings, X
 import { useState } from "react";
 import { Page, useApp } from "../state";
 import { cx } from "../lib/format";
+import { BROWSER_MODE } from "../lib/api";
 
 const ITEMS: { id: Page; label: string; icon: typeof Mic2 }[] = [
   { id: "studio", label: "Voiceover Studio", icon: Mic2 },
@@ -20,7 +21,7 @@ export function Logo() {
       </span>
       <span className="leading-tight">
         <span className="block text-[17px] font-extrabold tracking-tight">VoiceCraft</span>
-        <span className="block text-xs font-medium text-ink-faint dark:text-white/50">Studio · runs on your PC</span>
+        <span className="block text-xs font-medium text-ink-faint dark:text-white/50">{BROWSER_MODE ? "Studio · runs in your browser" : "Studio · runs on your PC"}</span>
       </span>
     </div>
   );
