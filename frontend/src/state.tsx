@@ -159,10 +159,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const [voices, langs, system] = await Promise.all([api.voices(), api.languages(), api.system()]);
       setCatalog({ providers: voices.providers, languages: langs.languages, hardware: system.hardware, loading: false, error: null });
+      // If the saved engine isn't offered here (e.g. browser edition), switch to an available one.
+      setStudioRaw((st) => {
+        if (voices.providers.some((p) => p.id === st.provider)) return st;
+        const next =
+          voices.providers.find((p) => p.id === system.default_provider && p.installed) ??
+          voices.providers.find((p) => p.installed) ??
+          voices.providers[0];
+        if (!next) return st;
+        const language = next.languages.includes(st.language) ? st.language : next.languages[0];
+        const voice = st.voices[next.id] ?? next.voices.find((v) => v.languages.includes(language))?.id;
+        return { ...st, provider: next.id, language, voices: voice ? { ...st.voices, [next.id]: voice } : st.voices };
+      });
     } catch (e) {
       setCatalog((c) => ({ ...c, loading: false, error: e instanceof ApiError ? e.message : String(e) }));
     }
-  }, []);
+  }, [setStudioRaw]);
 
   useEffect(() => {
     void reloadCatalog();
