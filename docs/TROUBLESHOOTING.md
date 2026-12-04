@@ -17,7 +17,7 @@ First look at **`data\server.log`**, the **Settings** page and run
 | Qwen3‑TTS: “no CUDA GPU was found” | Set `QWEN_DEVICE=auto` (CPU fallback), or reinstall CUDA PyTorch: `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128` inside the venv. Update your NVIDIA driver. |
 | GPU out of memory | Use `Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice`, smaller section size, or Kokoro. |
 | “FFmpeg was not found” | Install FFmpeg (`winget install Gyan.FFmpeg`), reopen the window, or set `FFMPEG_BINARY` to the full path of `ffmpeg.exe`. |
-| Voice says production notes like “B‑roll” | Keep “Skip [production notes]” on and put notes in square brackets. |
+| Voice reads a visual note (motion graphic, on-screen text, B‑roll…) | Keep “Skip visual and production cues” on (Advanced settings). Start cue lines with a label such as `Visual:`, `Motion graphic:`, `On-screen text:`, `B-roll:` or `SFX:`, or put them in [square brackets]. The list under the script shows everything that will be skipped. |
 | A word is mispronounced | Add it to the pronunciation dictionary in Advanced settings. |
 | One section sounds off | Open “Inspect sections” under the result and regenerate just that section. |
 | VoiceCraft closed mid‑generation | Open Audio History → the job → **Resume**; finished sections are reused. |

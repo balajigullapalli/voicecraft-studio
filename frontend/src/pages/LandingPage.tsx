@@ -125,12 +125,13 @@ function SamplePlayer() {
 }
 
 const STEPS = [
-  ["Paste your script", "Any length. Paragraphs and line breaks are kept, and production notes in [brackets] are skipped."],
+  ["Paste your script", "Any length, straight from your doc. Motion graphics, on-screen text, B-roll and other visual cues are skipped automatically."],
   ["Pick a voice, or use yours", "37 English voices, American and British, or clone your own voice from a short recording."],
   ["Download the MP3", "Volume is levelled for YouTube, pauses sound natural, and you can grab a matching subtitle file too."],
 ];
 
 const FEATURES = [
+  ["Ignores your visual notes", "Lines like “Motion graphic: …”, “ON-SCREEN TEXT: …”, (B-roll of…), [SFX] and Visual | Audio tables stay in your script but are never read aloud."],
   ["Use your own voice", "Record or upload 15 to 30 seconds of yourself talking, and VoiceCraft reads your whole script in your voice. The recording never leaves your device."],
   ["No length limit", "Paste a whole video script. It is split at sentence boundaries and joined back seamlessly."],
   ["Pauses that breathe", "Short, natural or long pauses between sentences and paragraphs, so you have room for B-roll."],

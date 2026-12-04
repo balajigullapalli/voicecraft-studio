@@ -57,7 +57,7 @@ def test_original_mode_keeps_words_and_reports_formatting():
     assert "2026-12-03" in p.text and "e.g." in p.text and "50%" in p.text
     assert "**" not in p.text and "B-ROLL" not in p.text and "##" not in p.text
     kinds = {c.kind for c in p.changes}
-    assert {"formatting", "production note skipped"} <= kinds
+    assert {"formatting", "visual cue skipped"} <= kinds
     assert "date" not in kinds
 
 
@@ -101,3 +101,45 @@ def test_detect_language():
 
 def test_word_count():
     assert count_words("Hello there, it's 2026!") == 4
+
+
+CUE_SCRIPT = """## Scene 1 – Hook
+[0:00 - 0:05]
+**Visual:** Motion graphic of a credit meter draining to zero.
+Hook (0-5s): Still paying for AI voiceovers?
+(B-roll of someone staring at a pricing page)
+Most AI voice tools run on credits. (Sound familiar?)
+
+ON-SCREEN TEXT: "Credits: 0"
+SFX: cash register
+Narrator: So I built my own, with Claude. <MG: VoiceCraft logo pops in>
+
+| Visual | Audio |
+|---|---|
+| Screen recording of the studio | Paste your script. |
+| Zoom on voice cards | Pick a voice. |
+
+EXT. OFFICE - DAY
+CTA: Link in the description. {Lower third: github.com/example}
+Editor's note: add captions here.
+Thanks for watching!"""
+
+
+def test_visual_cues_are_skipped_and_narration_kept():
+    p = prepare_script(CUE_SCRIPT, "en-US", "original", 300, [], True)
+    assert p.paragraphs == [
+        "Still paying for AI voiceovers?",
+        "Most AI voice tools run on credits. (Sound familiar?)",
+        "So I built my own, with Claude.",
+        "Paste your script.",
+        "Pick a voice.",
+        "Link in the description.",
+        "Thanks for watching!",
+    ]
+    kinds = {c.kind for c in p.changes}
+    assert {"visual cue skipped", "visual column skipped", "speaker label skipped", "section label skipped"} <= kinds
+
+
+def test_cues_are_read_when_skipping_is_off():
+    p = prepare_script("SFX: cash register\nHello there.", "en-US", "original", 300, [], False)
+    assert "SFX: cash register" in p.text

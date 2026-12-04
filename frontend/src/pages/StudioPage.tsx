@@ -6,6 +6,7 @@ import { GenerationPanel } from "../components/GenerationPanel";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { ReviewChanges } from "../components/ReviewChanges";
 import { ScriptEditor } from "../components/ScriptEditor";
+import { SkippedCues } from "../components/SkippedCues";
 import { ServerOffline, Tip } from "../components/ui";
 import { VoiceGrid } from "../components/VoiceGrid";
 import { MyVoicePanel, POCKET_ID } from "../components/MyVoicePanel";
@@ -200,6 +201,7 @@ export function StudioPage() {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-6">
           <ScriptEditor />
+          <SkippedCues />
           {job && activeJobId && (
             <div id="generation" className="scroll-mt-20">
               <GenerationPanel

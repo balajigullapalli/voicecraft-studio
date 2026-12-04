@@ -17,6 +17,7 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass, field
 
+from app.text.cues import skip_cues
 from app.text.segment import Chunk, chunk_paragraphs, split_paragraphs
 
 
@@ -107,7 +108,7 @@ def _clean_formatting(text: str, rec: _Recorder, skip_bracketed: bool) -> str:
     text = rec.sub("formatting", r"(?m)^\s*[-*•–]\s+", "", text)
     text = rec.sub("formatting", r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1", text)  # markdown links
     if skip_bracketed:
-        text = rec.sub("production note skipped", r"\[[^\]\n]{1,200}\]", "", text)
+        text = skip_cues(text, rec)
     text = re.sub(r"[ ]{2,}", " ", text)
     text = re.sub(r"(?m)[ ]+$", "", text)
     return text.strip()

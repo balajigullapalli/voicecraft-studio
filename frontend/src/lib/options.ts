@@ -58,7 +58,11 @@ export const PERSONALITIES = [
 
 export const CHANGE_LABELS: Record<string, string> = {
   formatting: "Formatting symbols removed",
-  "production note skipped": "Production notes skipped",
+  "visual cue skipped": "Visual or production cue (not read aloud)",
+  "visual column skipped": "Visual column of a script table (only the narration is read)",
+  "timestamp skipped": "Timestamp (not read aloud)",
+  "section label skipped": "Section label (not read aloud)",
+  "speaker label skipped": "Speaker label (not read aloud)",
   pronunciation: "Your pronunciation list",
   abbreviation: "Abbreviation spoken in full",
   date: "Date written for speech",

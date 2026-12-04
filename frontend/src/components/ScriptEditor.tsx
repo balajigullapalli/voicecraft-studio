@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ClipboardPaste, Clock, FileUp, Maximize2, Minimize2, RotateCcw, Save, Trash2, Type } from "lucide-react";
 import { type DragEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../state";
+import { prepareScript } from "../lib/browser/text";
 import { countWords, formatDuration } from "../lib/format";
 import { WORDS_PER_MINUTE } from "../lib/options";
 
@@ -43,9 +44,11 @@ export function ScriptEditor() {
 
   const stats = useMemo(() => {
     const words = countWords(script);
-    const seconds = (words / (WORDS_PER_MINUTE * (studio.speed || 1))) * 60;
-    return { words, chars: script.length, seconds };
-  }, [script, studio.speed]);
+    // Narration time counts only what is read aloud (visual cues are skipped).
+    const spoken = studio.skip_bracketed ? countWords(prepareScript(script, studio.language, "original", 300, [], true).text) : words;
+    const seconds = (spoken / (WORDS_PER_MINUTE * (studio.speed || 1))) * 60;
+    return { words, chars: script.length, seconds, spoken };
+  }, [script, studio.speed, studio.skip_bracketed, studio.language]);
 
   useEffect(() => {
     if (!full) return;
@@ -156,7 +159,7 @@ export function ScriptEditor() {
         <b className="text-ink dark:text-white">{stats.chars.toLocaleString()}</b> characters
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <Clock size={15} /> about <b className="text-ink dark:text-white">{stats.words ? formatDuration(stats.seconds) : "0 sec"}</b> of narration
+        <Clock size={15} /> about <b className="text-ink dark:text-white">{stats.spoken ? formatDuration(stats.seconds) : "0 sec"}</b> of narration
       </span>
       <span className="ml-auto text-xs text-ink-faint dark:text-white/40">
         <kbd className="rounded border border-paper-line px-1 font-sans dark:border-night-line">Ctrl</kbd> +{" "}

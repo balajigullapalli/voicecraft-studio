@@ -1,5 +1,6 @@
 // Browser port of backend/app/text (segment + prepare + detect), kept behaviour-compatible.
 import type { Change, Pronunciation } from "../api";
+import { skipCues } from "./cues";
 
 const TERMINALS = ".!?…。！？।॥";
 const CJK_TERMINALS = "。！？।॥";
@@ -168,6 +169,13 @@ const UNITS: Record<string, string> = {
   TB: "terabytes", KB: "kilobytes", GHz: "gigahertz", MHz: "megahertz", mph: "miles per hour", kph: "kilometers per hour", fps: "frames per second",
 };
 
+/** The visual and production cues that will not be read aloud (for the live list under the editor). */
+export function findCues(text: string): Change[] {
+  const rec = new Recorder();
+  cleanFormatting(text, rec, true);
+  return [...rec.changes.values()].filter((c) => / skipped$/.test(c.kind));
+}
+
 function cleanFormatting(text: string, rec: Recorder, skipBracketed: boolean) {
   text = text.normalize("NFC").replace(/[​‌‍⁠﻿­]/g, "").replace(/\t| /g, " ");
   text = rec.sub("formatting", /^\s{0,3}#{1,6}\s+/m, "", text);
@@ -176,7 +184,7 @@ function cleanFormatting(text: string, rec: Recorder, skipBracketed: boolean) {
   text = rec.sub("formatting", /`([^`]+)`/, "$1", text);
   text = rec.sub("formatting", /^\s*[-*•–]\s+/m, "", text);
   text = rec.sub("formatting", /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/, "$1", text);
-  if (skipBracketed) text = rec.sub("production note skipped", /\[[^\]\n]{1,200}\]/, "", text);
+  if (skipBracketed) text = skipCues(text, rec);
   return text.replace(/ {2,}/g, " ").replace(/ +$/gm, "").trim();
 }
 
