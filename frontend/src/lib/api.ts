@@ -212,6 +212,20 @@ const serverApi = {
     }
     return URL.createObjectURL(await res.blob());
   },
+  // Voice cloning currently lives in the browser edition only.
+  cloneVoice: async (_body: { name: string; gender: "female" | "male"; audio: Blob; consent: boolean }): Promise<Voice> => {
+    void _body;
+    throw new ApiError("Cloning your own voice is available in the browser edition for now.", 501);
+  },
+  deleteVoice: async (_provider: string, _id: string): Promise<void> => {
+    void _provider;
+    void _id;
+    throw new ApiError("Cloned voices are only stored in the browser edition.", 501);
+  },
+  referenceUrl: async (_id: string): Promise<string> => {
+    void _id;
+    return "";
+  },
   audioUrl: (id: string, format: "mp3" | "wav" = "mp3", download = false) =>
     `${API_BASE}/api/tts/jobs/${id}/audio?format=${format}${download ? "&download=true" : ""}`,
   sectionUrl: (id: string, index: number) => `${API_BASE}/api/tts/jobs/${id}/sections/${index}/audio`,

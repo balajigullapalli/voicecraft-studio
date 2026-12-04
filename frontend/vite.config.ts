@@ -10,6 +10,9 @@ export default defineConfig({
     proxy: { "/api": "http://127.0.0.1:8000" },
   },
   build: { outDir: "dist", sourcemap: false },
+  // pocket-tts-js starts its own module worker; keep it out of pre-bundling and emit ES workers.
+  optimizeDeps: { exclude: ["pocket-tts-js"] },
+  worker: { format: "es" },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],

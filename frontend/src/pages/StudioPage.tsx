@@ -8,6 +8,7 @@ import { ReviewChanges } from "../components/ReviewChanges";
 import { ScriptEditor } from "../components/ScriptEditor";
 import { ServerOffline, Tip } from "../components/ui";
 import { VoiceGrid } from "../components/VoiceGrid";
+import { MyVoicePanel, POCKET_ID } from "../components/MyVoicePanel";
 import { useActiveJob } from "../hooks/useJob";
 import { api, ApiError, BROWSER_MODE, GenerateBody, Prepared } from "../lib/api";
 import { cx } from "../lib/format";
@@ -180,7 +181,7 @@ export function StudioPage() {
       {BROWSER_MODE && (
         <div className="mb-6 rounded-2xl border border-violet-300/50 bg-violet-50/70 px-4 py-3 text-sm text-violet-900 dark:bg-violet-500/10 dark:text-violet-100">
           <b>Browser edition.</b> Two English voice engines run right here in your browser: Kokoro (US and UK, about 90 MB) and Supertonic (the
-          most natural, about 260 MB). Nothing to install, and your script never leaves this computer. Each model downloads once, the first time you use it. For Qwen3-TTS, Hindi and more languages, use the{" "}
+          most natural, about 260 MB), plus “Your voice”, which clones your own voice from a short recording (about 150 MB). Nothing to install, and your script never leaves this computer. Each model downloads once, the first time you use it. For Qwen3-TTS, Hindi and more languages, use the{" "}
           <a className="font-semibold underline" href="https://github.com/balajigullapalli/voicecraft-studio#4-install-and-run-windows-one-click" target="_blank" rel="noreferrer">
             free PC app
           </a>
@@ -237,6 +238,7 @@ export function StudioPage() {
               />
             </div>
           )}
+          {studio.provider === POCKET_ID && <MyVoicePanel />}
           <AdvancedSettings />
         </div>
 
@@ -271,7 +273,11 @@ export function StudioPage() {
                 </button>
               </div>
             ) : (
-              <p className="hint">No voice available for this language in {provider?.name ?? "this engine"}.</p>
+              <p className="hint">
+                {studio.provider === POCKET_ID
+                  ? "Add your voice in the “Your voice” panel: record or upload 15 to 30 seconds of yourself talking."
+                  : `No voice available for this language in ${provider?.name ?? "this engine"}.`}
+              </p>
             )}
           </Step>
           <Step n={4} title="Delivery">

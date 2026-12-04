@@ -126,11 +126,12 @@ function SamplePlayer() {
 
 const STEPS = [
   ["Paste your script", "Any length. Paragraphs and line breaks are kept, and production notes in [brackets] are skipped."],
-  ["Pick a voice", "37 English voices from two engines, American and British. Play a sample of any of them before you choose."],
+  ["Pick a voice, or use yours", "37 English voices, American and British, or clone your own voice from a short recording."],
   ["Download the MP3", "Volume is levelled for YouTube, pauses sound natural, and you can grab a matching subtitle file too."],
 ];
 
 const FEATURES = [
+  ["Use your own voice", "Record or upload 15 to 30 seconds of yourself talking, and VoiceCraft reads your whole script in your voice. The recording never leaves your device."],
   ["No length limit", "Paste a whole video script. It is split at sentence boundaries and joined back seamlessly."],
   ["Pauses that breathe", "Short, natural or long pauses between sentences and paragraphs, so you have room for B-roll."],
   ["Say names right", "A pronunciation list fixes product names and acronyms, like “SAM Pro” read as “Sam Pro”."],
@@ -144,7 +145,7 @@ const COMPARE: [string, string, string][] = [
   ["Account", "None", "Sign-up required"],
   ["Script length", "No limit", "Limited by your credits"],
   ["Where your script goes", "Stays on your device", "Uploaded to their servers"],
-  ["Voices", "37 English voices here, more in the PC app", "Big libraries, many languages, voice cloning"],
+  ["Voices", "37 English voices plus your own cloned voice; more languages in the PC app", "Big libraries, many languages, voice cloning"],
 ];
 
 const FAQ: [string, string][] = [

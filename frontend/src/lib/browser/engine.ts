@@ -3,10 +3,12 @@
 import type { Api, Change, GenerateBody, Hardware, Job, Language, Provider, Section, Voice } from "../api";
 import { ApiError } from "../errors";
 import { assemble, cleanSection, encodeMp3, encodeWav, levelLoudness, pauseAfter, preventClipping, resample } from "./audio";
+import { prepareReference, REF_SR, type StoredVoice, voiceStore } from "./myVoices";
 import { detectLanguage, prepareScript } from "./text";
 
 const KOKORO = "kokoro-web";
 const SUPERTONIC = "supertonic-web";
+const POCKET = "pocket-web";
 const OUT_SR = 44100;
 const MAX_CHUNK = 300;
 const RETRIES = 2;
@@ -58,9 +60,21 @@ const SUPERTONIC_VOICES: Voice[] = [
   st("M1", "Arlo"), st("M2", "Owen"), st("M3", "Theo"), st("M4", "Felix"), st("M5", "Jonah"),
 ];
 
+// "Your voice" (Pocket TTS): voices the user cloned from their own recording, kept in this browser.
+let myVoices: StoredVoice[] = [];
+const toVoice = (m: StoredVoice): Voice => ({
+  id: m.id, name: m.name, gender: m.gender, language: "en-US", accent: "Your recording",
+  personality: "Cloned voice", description: `Cloned from your ${Math.round(m.audio.length / m.sampleRate)}-second recording. Stored only in this browser.`,
+  quality: null, languages: ["en-US", "en-GB"],
+});
+const myVoicesLoaded = voiceStore.list().then((v) => {
+  myVoices = v;
+});
+
 type EngineDef = {
   id: string; name: string; description: string; license: string; homepage: string; worker: string;
   sampleRate: number; repo: string; sizeGb: number; sizeLabel: string; purpose: string; languages: string[]; voices: Voice[];
+  speed: boolean;
 };
 const ENGINES: EngineDef[] = [
   {
@@ -68,18 +82,25 @@ const ENGINES: EngineDef[] = [
     description: "The most natural-sounding voices in the browser edition: smooth rhythm and intonation. Uses your graphics card when the browser allows it. First use downloads about 260 MB. English only.",
     license: "OpenRAIL-M", homepage: "https://huggingface.co/onnx-community/Supertonic-TTS-ONNX", worker: "supertonic-worker.js",
     sampleRate: 44100, repo: "onnx-community/Supertonic-TTS-ONNX", sizeGb: 0.26, sizeLabel: "about 260 MB", purpose: "Supertonic TTS in the browser",
-    languages: ["en-US"], voices: SUPERTONIC_VOICES,
+    languages: ["en-US"], voices: SUPERTONIC_VOICES, speed: true,
   },
   {
     id: KOKORO, name: "Kokoro (in your browser)",
     description: "Runs inside this browser tab: nothing to install. First use downloads about 90 MB. English (US and UK) voices.",
     license: "Apache-2.0", homepage: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX", worker: "kokoro-worker.js",
     sampleRate: 24000, repo: "onnx-community/Kokoro-82M-v1.0-ONNX", sizeGb: 0.09, sizeLabel: "about 90 MB", purpose: "Kokoro-82M (8-bit) in the browser",
-    languages: ["en-US", "en-GB"], voices: KOKORO_VOICES,
+    languages: ["en-US", "en-GB"], voices: KOKORO_VOICES, speed: true,
+  },
+  {
+    id: POCKET, name: "Your voice (Pocket TTS)",
+    description: "Reads your script in your own voice, cloned from a 5 to 30 second recording you upload or record here. Runs in this browser; your recording never leaves it. First use downloads about 150 MB. English only.",
+    license: "CC-BY-4.0", homepage: "https://huggingface.co/kyutai/pocket-tts", worker: "",
+    sampleRate: REF_SR, repo: "kyutai/pocket-tts (ONNX by KevinAHM, vlapky)", sizeGb: 0.15, sizeLabel: "about 150 MB", purpose: "Pocket TTS with voice cloning, in the browser",
+    languages: ["en-US", "en-GB"], get voices() { return myVoices.map(toVoice); }, speed: false,
   },
 ];
 const engineOf = (id: string) => ENGINES.find((e) => e.id === id);
-const ALL_VOICES = ENGINES.flatMap((e) => e.voices);
+const allVoices = () => ENGINES.flatMap((e) => e.voices);
 
 const LANGS: [string, string, string][] = [
   ["en-US", "English (US)", "English"], ["en-GB", "English (UK)", "English"], ["en-IN", "English (India)", "English"],
@@ -143,15 +164,90 @@ function getWorker(def: EngineDef): Worker {
   return worker;
 }
 
+// ---------------------------------------------------------------- Pocket TTS (your voice)
+type PocketLib = typeof import("pocket-tts-js");
+type Pocket = InstanceType<PocketLib["PocketTTS"]>;
+let pocket: Promise<Pocket> | null = null;
+const pocketHandles = new Map<string, string>();
+let pocketQueue: Promise<unknown> = Promise.resolve();
+
+function getPocket(): Promise<Pocket> {
+  if (!pocket) {
+    const { model } = stateOf(POCKET);
+    pocket = (async () => {
+      const { PocketTTS } = await import("pocket-tts-js");
+      const tts = new PocketTTS({ language: "english_2026-04", quantized: true, voiceCloning: true });
+      const files = new Map<string, [number, number]>();
+      await tts.load((info: unknown) => {
+        const p = info as { label?: string; loaded?: number; total?: number };
+        if (!p.label || !p.total) return;
+        files.set(p.label, [p.loaded ?? 0, p.total]);
+        let loaded = 0;
+        let total = 0;
+        for (const [l, t] of files.values()) {
+          loaded += l;
+          total += t;
+        }
+        model.status = "loading";
+        model.loaded = loaded;
+        model.total = total;
+        listeners.forEach((l) => l());
+      });
+      return tts;
+    })();
+    pocket.catch((e) => {
+      pocket = null;
+      model.status = "error";
+      model.error = e instanceof Error ? e.message : String(e);
+    });
+  }
+  return pocket;
+}
+
+async function pocketVoice(tts: Pocket, id: string): Promise<string> {
+  const known = pocketHandles.get(id);
+  if (known) return known;
+  const rec = myVoices.find((v) => v.id === id) ?? (await voiceStore.get(id));
+  if (!rec) throw new Error("This cloned voice is no longer stored in this browser. Record or upload it again.");
+  const handle = await tts.cloneVoice(rec.audio, { inputSampleRate: rec.sampleRate, name: rec.name });
+  pocketHandles.set(id, handle);
+  return handle;
+}
+
+/** Pocket TTS calls must not overlap (they share one streaming callback), so they run one at a time. */
+function speakPocket(text: string, voice: string): Promise<Result> {
+  const st = stateOf(POCKET);
+  if (st.model.status === "not_loaded" || st.model.status === "error") st.model.status = "loading";
+  const job = pocketQueue.then(async () => {
+    const tts = await getPocket();
+    const handle = await pocketVoice(tts, voice);
+    const chunks: Float32Array[] = [];
+    const started = performance.now();
+    await tts.generate(text, { voice: handle, onChunk: (a: Float32Array) => chunks.push(new Float32Array(a)) });
+    const audio = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+    let o = 0;
+    for (const c of chunks) {
+      audio.set(c, o);
+      o += c.length;
+    }
+    if (!audio.length) throw new Error("Pocket TTS returned no audio for this section.");
+    st.model.status = "ready";
+    return { audio, sampleRate: tts.sampleRate, seconds: (performance.now() - started) / 1000 };
+  });
+  pocketQueue = job.catch(() => undefined);
+  return job;
+}
+
 function speak(engine: string, text: string, voice: string, speed: number) {
   const def = engineOf(engine)!;
   const st = stateOf(engine);
-  return new Promise<Result>((resolve, reject) => {
+  const pending: Promise<Result> = engine === POCKET ? speakPocket(text, voice) : new Promise<Result>((resolve, reject) => {
     const id = nextId++;
     st.pending.set(id, { resolve, reject });
     if (st.model.status === "not_loaded" || st.model.status === "error") st.model.status = "loading";
     getWorker(def).postMessage({ id, type: "speak", text, voice, speed, device: "wasm" });
-  }).then((r) => {
+  });
+  return pending.then((r) => {
     st.measured.audio += r.audio.length / r.sampleRate;
     st.measured.compute += r.seconds;
     return r;
@@ -261,7 +357,7 @@ async function run(job: Internal) {
     const hi = await resample(master, SR, OUT_SR);
     Object.values(job.urls).forEach((u) => URL.revokeObjectURL(u));
     job.urls = {};
-    const base = filename(b, ALL_VOICES.find((x) => x.id === b.voice)?.gender ?? "");
+    const base = filename(b, allVoices().find((x) => x.id === b.voice)?.gender ?? "");
     job.outputs = {};
     if (b.output_format !== "wav") {
       job.urls.mp3 = URL.createObjectURL(await encodeMp3(hi, OUT_SR, b.mp3_bitrate));
@@ -305,7 +401,7 @@ function provider(def: EngineDef): Provider {
     install_hint: "",
     status: model.status,
     detail: model.error,
-    capabilities: { speed: true, speed_method: "native", pitch: false, emotion: false, intensity: false, narration_style: false, auto_language: false, voice_cloning: false, max_chunk_chars: MAX_CHUNK, sample_rate: def.sampleRate, requires_gpu: false },
+    capabilities: { speed: def.speed, speed_method: "native", pitch: false, emotion: false, intensity: false, narration_style: false, auto_language: false, voice_cloning: def.id === POCKET, max_chunk_chars: MAX_CHUNK, sample_rate: def.sampleRate, requires_gpu: false },
     languages: def.languages,
     device: "cpu",
     speed: {
@@ -352,9 +448,50 @@ const previewCache = new Map<string, string>();
 
 export const browserApi: Api = {
   health: async () => ({ status: "ok", ffmpeg: false, providers: Object.fromEntries(ENGINES.map((e) => [e.id, stateOf(e.id).model.status])) }),
-  system: async () => ({ hardware: hardware(), providers: ENGINES.map(provider), default_provider: KOKORO, models_dir: "browser cache", offline_ready: ENGINES.some((e) => stateOf(e.id).model.status === "ready") }),
+  system: async () => {
+    await myVoicesLoaded;
+    return { hardware: hardware(), providers: ENGINES.map(provider), default_provider: KOKORO, models_dir: "browser cache", offline_ready: ENGINES.some((e) => stateOf(e.id).model.status === "ready") };
+  },
   languages: async () => ({ languages: languages() }),
-  voices: async () => ({ providers: ENGINES.map(provider) }),
+  voices: async () => {
+    await myVoicesLoaded;
+    return { providers: ENGINES.map(provider) };
+  },
+  cloneVoice: async (body: { name: string; gender: "female" | "male"; audio: Blob; consent: boolean }): Promise<Voice> => {
+    if (!body.consent) throw new ApiError("Please confirm this is your voice or that you have the speaker's permission.", 422);
+    let prepared;
+    try {
+      prepared = await prepareReference(body.audio);
+    } catch (e) {
+      throw new ApiError(e instanceof Error ? e.message : String(e), 422);
+    }
+    const rec: StoredVoice = {
+      id: `my_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      name: body.name.trim().slice(0, 40) || "My voice",
+      gender: body.gender,
+      created: Date.now(),
+      sampleRate: REF_SR,
+      audio: prepared.audio,
+    };
+    try {
+      await voiceStore.put(rec);
+    } catch {
+      throw new ApiError("This browser wouldn't let VoiceCraft store the voice (private browsing can block it).", 500);
+    }
+    myVoices = [...myVoices, rec];
+    return { ...toVoice(rec), description: [toVoice(rec).description, prepared.warning].filter(Boolean).join(" ") };
+  },
+  deleteVoice: async (_provider: string, id: string): Promise<void> => {
+    void _provider;
+    await voiceStore.remove(id).catch(() => undefined);
+    myVoices = myVoices.filter((v) => v.id !== id);
+    pocketHandles.delete(id);
+    [...previewCache.keys()].filter((k) => k.includes(`|${id}|`)).forEach((k) => previewCache.delete(k));
+  },
+  referenceUrl: async (id: string): Promise<string> => {
+    const rec = myVoices.find((v) => v.id === id) ?? (await voiceStore.get(id));
+    return rec ? URL.createObjectURL(encodeWav(rec.audio, rec.sampleRate)) : "";
+  },
   detectLanguage: async (text) => detectLanguage(text),
   prepare: async (body) => {
     const p = prepareScript(body.script, body.language, body.mode, body.chunk_chars ?? MAX_CHUNK, body.pronunciations, body.skip_bracketed);
@@ -364,7 +501,7 @@ export const browserApi: Api = {
   generate: async (body) => {
     if (!body.script.trim()) throw new ApiError("Please paste a script before converting.", 422);
     validate(body);
-    const voice = ALL_VOICES.find((x) => x.id === body.voice)!;
+    const voice = allVoices().find((x) => x.id === body.voice)!;
     const id = Math.random().toString(36).slice(2, 14);
     const job: Internal = {
       id, status: "queued", stage: "preparing", stage_index: 1, stages_total: 7,

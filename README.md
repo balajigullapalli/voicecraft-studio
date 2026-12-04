@@ -12,7 +12,7 @@ one‑time setup it works offline.
 |---|---|---|
 | Open | https://balajigullapalli.github.io/voicecraft-studio/ | `setup.bat` once, then `start.bat` |
 | Install | Nothing | Python, models (asks first) |
-| Engines | Kokoro‑82M and Supertonic running inside your browser (English) | Qwen3‑TTS + Kokoro‑82M |
+| Engines | Kokoro‑82M, Supertonic and Pocket TTS (clone your own voice) inside your browser (English) | Qwen3‑TTS + Kokoro‑82M |
 | Languages | English (US, UK) | 12 languages incl. Hindi, Japanese, German, Korean… |
 | Emotion / style control | – | ✓ (Qwen3‑TTS 1.7B) |
 | First use | Downloads the chosen model into the browser cache (Kokoro ~90 MB, Supertonic ~260 MB) | Downloads models into `models\` |
@@ -183,4 +183,5 @@ GitHub Actions runs both on every push.
 
 Code: MIT (see `LICENSE`). Models keep their own licenses (Kokoro‑82M and Qwen3‑TTS: Apache‑2.0; some Kokoro voices require
 dataset attribution; Supertonic, browser edition only: OpenRAIL‑M, which allows commercial use but forbids
-harmful uses such as impersonation and deception).
+harmful uses such as impersonation and deception; Pocket TTS by Kyutai, used for "Your voice": CC‑BY‑4.0,
+and Kyutai forbids cloning anyone's voice without their explicit consent).
