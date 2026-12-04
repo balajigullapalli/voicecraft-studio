@@ -78,8 +78,84 @@ function tableNarration(text: string, rec: CueRecorder): string {
   return out.join("\n");
 }
 
+// Speaker names that introduce spoken lines (their label is removed, the words are read).
+const SPEAKER_NAMES = /^(?:narrator|narration|vo|v\.o\.|voice[- ]?over|host|presenter|speaker|audio|dialogue)$/i;
+// "LABEL:" at the start of a line, with an optional "(…)" after it.
+const LEAD_LABEL = /^([ \t]*)([^:：\n]{1,40}?)\s*(?:\([^)\n]*\))?\s*[:：]/;
+const SECTION_NAMES = /^(?:hook|intro|introduction|outro|cta|call to action|conclusion|recap)$/i;
+// Video metadata blocks that run until the next blank line: TITLE, DESCRIPTION, TAGS…
+const METADATA = /^(?:video )?(?:title|description|tags|hashtags|keywords|pinned comment|thumbnail(?: text)?|seo|chapters|end card)$/i;
+const CUE_WORD_ONLY = new RegExp(`^(?:${CUE_WORDS})(?:\\s*\\d+)?$`, "i");
+const TS = String.raw`\d{1,2}:\d{2}(?::\d{2})?`;
+// "[0:00–0:07] HOOK", "0:25 - THE FIX": a timestamp followed by a short heading.
+const TIMED_HEADING = new RegExp(String.raw`^[ \t]*[\[(]?${TS}(?:\s*(?:-|–|—|to)\s*${TS})?[\])]?[ \t]*(?:[-–—:|][ \t]*)?([^.!?\n]{0,48})$`, "i");
+// A short ALL-CAPS line with no sentence punctuation: "SCENARIO", "TIP + CLOSE".
+const CAPS_HEADING = /^[ \t]*(?=[^a-z\n]*[A-Z]{2})[A-Z0-9][A-Z0-9 &+/'’–—-]{1,40}[ \t]*$/;
+
+const indentOf = (l: string) => (/^[ \t]*/.exec(l)?.[0] ?? "").replace(/\t/g, "    ").length;
+const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+/** Is this a cue label ("ON SCREEN", "Motion graphic", "SERVICENOW SHORT") rather than a speaker? */
+function cueLabel(label: string): "cue" | "meta" | "speaker" | null {
+  const l = label.replace(/[*_`]/g, "").trim();
+  if (!l) return null;
+  if (SPEAKER_NAMES.test(l)) return "speaker";
+  // "HOOK: Still paying…", "CTA: Link below": a section name with narration after it.
+  if (SECTION_NAMES.test(l)) return null;
+  if (METADATA.test(l)) return "meta";
+  if (CUE_WORD_ONLY.test(l)) return "cue";
+  const letters = l.replace(/[^A-Za-z]/g, "");
+  if (letters.length >= 2 && letters === letters.toUpperCase() && wordCount(l) <= 4) return "cue";
+  return null;
+}
+
+/**
+ * Line-level pass for structured scripts:
+ *  - a cue label line and its more-indented continuation lines are skipped together;
+ *  - TITLE / DESCRIPTION / TAGS blocks are skipped up to the next blank line;
+ *  - "VO:" lines are joined with their indented continuation lines into one paragraph;
+ *  - timestamp headings and short ALL-CAPS headings are skipped.
+ */
+function structuredBlocks(text: string, rec: CueRecorder): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const m = LEAD_LABEL.exec(line);
+    const kind = m ? cueLabel(m[2]) : null;
+    if (kind === "cue" || kind === "meta") {
+      const base = indentOf(line);
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() && (kind === "meta" || indentOf(lines[j]) > base)) j++;
+      rec.note(kind === "meta" ? "video details skipped" : "visual cue skipped", lines.slice(i, j).join("\n").trim(), "");
+      i = j - 1;
+      continue;
+    }
+    if (kind === "speaker") {
+      const base = indentOf(line);
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() && indentOf(lines[j]) > base && !LEAD_LABEL.exec(lines[j])?.[2].match(/^\S+$/)) j++;
+      out.push([line.trimEnd(), ...lines.slice(i + 1, j).map((l) => l.trim())].join(" "));
+      i = j - 1;
+      continue;
+    }
+    const t = TIMED_HEADING.exec(line);
+    if (t && wordCount(t[1]) <= 6) {
+      rec.note("section label skipped", line.trim(), "");
+      continue;
+    }
+    if (CAPS_HEADING.test(line) && wordCount(line) <= 5) {
+      rec.note("section label skipped", line.trim(), "");
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
 export function skipCues(text: string, rec: CueRecorder): string {
   text = tableNarration(text, rec);
+  text = structuredBlocks(text, rec);
   text = rec.sub("visual cue skipped", SQUARE, "", text);
   text = rec.sub("timestamp skipped", TIMESTAMP, "", text);
   text = rec.sub("visual cue skipped", CUE_LINE, "", text);

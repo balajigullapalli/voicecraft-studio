@@ -1,0 +1,53 @@
+SERVICENOW SHORT: "Run As" mistake in Flow Designer (0:56)
+
+[0:00–0:07] HOOK
+VO: Your catalog flow works when you test it as admin…
+    then FAILS for every real end user.
+    ONE setting causes it.
+ON SCREEN: Error toast slams in. "WORKS AS ADMIN ✓" / "FAILS FOR END USERS ✗"
+           Slam: FAILS. Chip: "1 flow property causes this"
+
+[0:07–0:19] SCENARIO
+VO: A user with only snc_internal
+    submits a catalog item from the portal.
+    The flow runs as that user…
+    tries to create the catalog task…
+    and the ACL BLOCKS it.
+ON SCREEN: End user → Catalog item → Flow (Run as: User who initiates session)
+           → Create Catalog Task turns red. Slam: BLOCKED
+
+[0:19–0:25] THE ERROR
+VO: The flow fails with this error.
+    No task ever reaches the fulfilment group.
+ON SCREEN: Flow execution card: "The requested flow operation was
+           prohibited by security rules." Pill: "0 tasks for the fulfilment group"
+
+[0:25–0:44] THE FIX
+VO: The fix: open Workflow Studio…
+    New, Flow, or open your existing flow.
+    Expand additional properties.
+    Find Run as. Default: User who initiates session.
+    Switch it to SYSTEM USER.
+    Build the flow. Done.
+ON SCREEN: Your recording: New > Flow > Show additional properties >
+           magnified Run as field > System user. Slam: SYSTEM USER
+
+[0:44–0:51] RESULT
+VO: Now the flow runs as system…
+    and the task is created for the fulfilment group.
+ON SCREEN: Same chain, all green. Slam: CREATED. "WORKS FOR EVERYONE"
+
+[0:51–0:56] TIP + CLOSE
+VO: Always test as a real end user, not admin.
+    Follow for more ServiceNow fixes.
+ON SCREEN: Pro tip card, FOLLOW button
+
+TITLE: Your Catalog Flow Fails for End Users? Check THIS Setting #ServiceNow
+
+DESCRIPTION:
+Error: "The requested flow operation was prohibited by security rules."
+Cause: Flow "Run as" = User who initiates session. A user with only
+snc_internal can't create sc_task records, so Create Catalog Task fails.
+Fix: Flow properties → Run as → System user (or add the right ACL if
+you need the flow to run as the user). Ref: ServiceNow KB0870023
+#ServiceNow #FlowDesigner #WorkflowStudio #ServiceNowDeveloper

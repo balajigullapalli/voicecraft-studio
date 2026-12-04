@@ -95,8 +95,86 @@ def _table_narration(text: str, rec: Recorder) -> str:
     return "\n".join(out)
 
 
+SPEAKER_NAMES = re.compile(r"^(?:narrator|narration|vo|v\.o\.|voice[- ]?over|host|presenter|speaker|audio|dialogue)$", re.I)
+SECTION_NAMES = re.compile(r"^(?:hook|intro|introduction|outro|cta|call to action|conclusion|recap)$", re.I)
+LEAD_LABEL = re.compile(r"^([ \t]*)([^:：\n]{1,40}?)\s*(?:\([^)\n]*\))?\s*[:：]")
+METADATA = re.compile(
+    r"^(?:video )?(?:title|description|tags|hashtags|keywords|pinned comment|thumbnail(?: text)?|seo|chapters|end card)$", re.I
+)
+CUE_WORD_ONLY = re.compile(rf"^(?:{CUE_WORDS})(?:\s*\d+)?$", re.I)
+_TS = r"\d{1,2}:\d{2}(?::\d{2})?"
+TIMED_HEADING = re.compile(
+    rf"^[ \t]*[\[(]?{_TS}(?:\s*(?:-|–|—|to)\s*{_TS})?[\])]?[ \t]*(?:[-–—:|][ \t]*)?([^.!?\n]{{0,48}})$", re.I
+)
+CAPS_HEADING = re.compile(r"^[ \t]*(?=[^a-z\n]*[A-Z]{2})[A-Z0-9][A-Z0-9 &+/'’–—-]{1,40}[ \t]*$")
+
+
+def _indent(line: str) -> int:
+    lead = re.match(r"^[ \t]*", line).group(0)
+    return len(lead.replace("\t", "    "))
+
+
+def _words(s: str) -> int:
+    return len(s.split())
+
+
+def _cue_label(label: str) -> str | None:
+    lab = re.sub(r"[*_`]", "", label).strip()
+    if not lab:
+        return None
+    if SPEAKER_NAMES.match(lab):
+        return "speaker"
+    if SECTION_NAMES.match(lab):
+        return None
+    if METADATA.match(lab):
+        return "meta"
+    if CUE_WORD_ONLY.match(lab):
+        return "cue"
+    letters = re.sub(r"[^A-Za-z]", "", lab)
+    if len(letters) >= 2 and letters == letters.upper() and _words(lab) <= 4:
+        return "cue"
+    return None
+
+
+def _structured_blocks(text: str, rec: Recorder) -> str:
+    """Cue blocks with indented continuations, metadata blocks, VO joining and headings."""
+    lines = text.split("\n")
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m = LEAD_LABEL.match(line)
+        kind = _cue_label(m.group(2)) if m else None
+        if kind in ("cue", "meta"):
+            base, j = _indent(line), i + 1
+            while j < len(lines) and lines[j].strip() and (kind == "meta" or _indent(lines[j]) > base):
+                j += 1
+            rec.note("video details skipped" if kind == "meta" else "visual cue skipped", "\n".join(lines[i:j]).strip(), "")
+            i = j
+            continue
+        if kind == "speaker":
+            base, j = _indent(line), i + 1
+            while j < len(lines) and lines[j].strip() and _indent(lines[j]) > base:
+                lm = LEAD_LABEL.match(lines[j])
+                if lm and re.fullmatch(r"\S+", lm.group(2)):
+                    break
+                j += 1
+            out.append(" ".join([line.rstrip(), *[x.strip() for x in lines[i + 1 : j]]]))
+            i = j
+            continue
+        t = TIMED_HEADING.match(line)
+        if (t and _words(t.group(1)) <= 6) or (CAPS_HEADING.match(line) and _words(line) <= 5):
+            rec.note("section label skipped", line.strip(), "")
+            i += 1
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
 def skip_cues(text: str, rec: Recorder) -> str:
     text = _table_narration(text, rec)
+    text = _structured_blocks(text, rec)
     text = rec.sub("visual cue skipped", SQUARE, "", text)
     text = rec.sub("timestamp skipped", TIMESTAMP, "", text)
     text = rec.sub("visual cue skipped", CUE_LINE, "", text)

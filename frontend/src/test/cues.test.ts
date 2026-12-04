@@ -47,3 +47,19 @@ describe("visual and production cues", () => {
     expect(prepareScript("SFX: cash register\nHello there.", "en-US", "original", 300, [], false).text).toContain("SFX: cash register");
   });
 });
+
+import SN from "./servicenow_short.txt?raw";
+
+describe("structured Shorts scripts (VO / ON SCREEN / TITLE / DESCRIPTION)", () => {
+  it("reads only the VO lines, joined into one paragraph per section (same as the PC app)", () => {
+    const p = prepareScript(SN, "en-US", "original", 300, [], true);
+    expect(p.paragraphs).toEqual([
+      "Your catalog flow works when you test it as admin… then FAILS for every real end user. ONE setting causes it.",
+      "A user with only snc_internal submits a catalog item from the portal. The flow runs as that user… tries to create the catalog task… and the ACL BLOCKS it.",
+      "The flow fails with this error. No task ever reaches the fulfilment group.",
+      "The fix: open Workflow Studio… New, Flow, or open your existing flow. Expand additional properties. Find Run as. Default: User who initiates session. Switch it to SYSTEM USER. Build the flow. Done.",
+      "Now the flow runs as system… and the task is created for the fulfilment group.",
+      "Always test as a real end user, not admin. Follow for more ServiceNow fixes.",
+    ]);
+  });
+});

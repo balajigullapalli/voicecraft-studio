@@ -61,6 +61,7 @@ export const CHANGE_LABELS: Record<string, string> = {
   "visual cue skipped": "Visual or production cue (not read aloud)",
   "visual column skipped": "Visual column of a script table (only the narration is read)",
   "timestamp skipped": "Timestamp (not read aloud)",
+  "video details skipped": "Title, description or tags (not read aloud)",
   "section label skipped": "Section label (not read aloud)",
   "speaker label skipped": "Speaker label (not read aloud)",
   pronunciation: "Your pronunciation list",

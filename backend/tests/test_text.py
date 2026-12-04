@@ -143,3 +143,25 @@ def test_visual_cues_are_skipped_and_narration_kept():
 def test_cues_are_read_when_skipping_is_off():
     p = prepare_script("SFX: cash register\nHello there.", "en-US", "original", 300, [], False)
     assert "SFX: cash register" in p.text
+
+
+SN_EXPECTED = [
+    "Your catalog flow works when you test it as admin… then FAILS for every real end user. ONE setting causes it.",
+    "A user with only snc_internal submits a catalog item from the portal. The flow runs as that user… "
+    "tries to create the catalog task… and the ACL BLOCKS it.",
+    "The flow fails with this error. No task ever reaches the fulfilment group.",
+    "The fix: open Workflow Studio… New, Flow, or open your existing flow. Expand additional properties. "
+    "Find Run as. Default: User who initiates session. Switch it to SYSTEM USER. Build the flow. Done.",
+    "Now the flow runs as system… and the task is created for the fulfilment group.",
+    "Always test as a real end user, not admin. Follow for more ServiceNow fixes.",
+]
+
+
+def test_structured_short_script_reads_only_the_voiceover():
+    from pathlib import Path
+
+    script = (Path(__file__).parent / "fixtures" / "servicenow_short.txt").read_text(encoding="utf-8")
+    p = prepare_script(script, "en-US", "original", 300, [], True)
+    assert p.paragraphs == SN_EXPECTED
+    kinds = {c.kind for c in p.changes}
+    assert {"visual cue skipped", "video details skipped", "section label skipped", "speaker label skipped"} <= kinds

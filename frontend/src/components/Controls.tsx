@@ -166,7 +166,7 @@ export function AdvancedSettings() {
                   checked={studio.skip_bracketed}
                   onChange={(v) => setStudio({ skip_bracketed: v })}
                   label="Skip visual and production cues"
-                  help="Motion graphics, on-screen text, B-roll, SFX, music and camera notes, [anything in square brackets], timestamps, scene labels and the Visual column of script tables are not read aloud. A list under the script shows exactly what is skipped."
+                  help="Motion graphics, ON SCREEN notes (with their indented lines), B-roll, SFX, music and camera notes, [anything in square brackets], timestamps, section headings, TITLE/DESCRIPTION/TAGS blocks and the Visual column of script tables are not read aloud. VO: and Narrator: lines are read. A list under the script shows exactly what is skipped."
                 />
                 <Toggle
                   checked={studio.auto_detect}
