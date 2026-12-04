@@ -75,6 +75,18 @@ export function MyVoicePanel() {
     setRecording(true);
   };
 
+  // Lets visitors try cloning before recording themselves (a VoiceCraft-generated clip).
+  const trySample = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}samples/heart-demo.mp3`);
+      setClipBlob(await res.blob());
+      setName("Sample voice");
+      setGender("female");
+    } catch {
+      toast("error", "The sample recording couldn't be loaded.");
+    }
+  };
+
   const create = async () => {
     if (!clip) return;
     setBusy(true);
@@ -196,6 +208,9 @@ export function MyVoicePanel() {
               }}
             />
             <p className="hint mt-2 text-xs">Only you talking: no music or other voices. The clearest 30 seconds is plenty.</p>
+            <button className="mt-2 text-sm font-semibold text-clay-600 underline-offset-2 hover:underline dark:text-clay-300" onClick={() => void trySample()}>
+              No recording handy? Try it with our sample clip
+            </button>
           </div>
         )}
 
